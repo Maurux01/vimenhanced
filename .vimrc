@@ -12,6 +12,8 @@
 " ============================================================
 
 " --- Basics ---
+let mapleader = "\<Space>"
+let maplocalleader = "\<Space>"
 set nocompatible
 syntax on
 filetype plugin indent on
