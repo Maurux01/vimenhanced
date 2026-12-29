@@ -62,7 +62,7 @@ set cursorline
 set laststatus=2
 set showmode
 set signcolumn=yes
-set shortmess+=c
+set shortmess+=Ic
 set belloff=all
 set novisualbell
 if has('gui_running')
