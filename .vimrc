@@ -983,3 +983,9 @@ nnoremap <silent> <leader>s> <C-w>5>
 nnoremap <silent> <leader>s< <C-w>5<
 nnoremap <silent> <leader>s+ <C-w>5+
 nnoremap <silent> <leader>s- <C-w>5-
+
+" Move between splits with Ctrl+h/j/k/l
+nnoremap <silent> <C-h> <C-w>h
+nnoremap <silent> <C-j> <C-w>j
+nnoremap <silent> <C-k> <C-w>k
+nnoremap <silent> <C-l> <C-w>l
