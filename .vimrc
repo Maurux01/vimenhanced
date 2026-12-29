@@ -8,7 +8,7 @@
 "  - Intellisense: vim-lsp + asyncomplete (completion, hover, goto, rename)
 "  - ESLint via ALE (+ auto-fix on demand with <leader>f)
 "  - Integrated terminal (:VTerm, :HTerm, :TermToggle) + floating (<leader>T)
-"  - Auto-close "" '' {} [] () + VIM ASCII banner (<leader>st)
+"  - Auto-close "" '' {} [] ()
 " ============================================================
 
 " --- Basics ---
@@ -166,7 +166,7 @@ let g:sonokai_style = 'andromeda'
 let g:tokyonight_style = 'storm'
 let g:onedark_termcolors = 256
 
-" Per-theme palette. Statusline, mode labels, popup menu, banner, search,
+" Per-theme palette. Statusline, mode labels, popup menu, search,
 " diagnostics and terminal border all read from here, so the whole UI
 " follows the active colorscheme (Catppuccin Mocha by default).
 " Base keys: normal/insert/visual/replace/command/other/fg/st_bg/st_nc/pmenu_bg
@@ -260,7 +260,7 @@ function! VimenhancedPalette() abort
 endfunction
 
 " NOTE: colorscheme clears ALL highlights, so Mode* + Pmenu + StatusLine
-" + Banner + diagnostics + splits + terminal must be re-applied after :colorscheme.
+" + diagnostics + splits + terminal must be re-applied after :colorscheme.
 function! VimenhancedHighlights() abort
   let l:p = VimenhancedPalette()
   execute 'highlight Pmenu      ctermfg=255 ctermbg=237 guifg=' . l:p.fg . ' guibg=' . l:p.pmenu_bg
@@ -288,8 +288,6 @@ function! VimenhancedHighlights() abort
   endif
   execute 'highlight Search     ctermfg=16 ctermbg=221 guifg=' . l:p.crust . ' guibg=' . l:p.command
   execute 'highlight IncSearch  ctermfg=16 ctermbg=110 guifg=' . l:p.crust . ' guibg=' . l:p.peach . ' gui=bold'
-  execute 'highlight BannerVim guifg=' . l:p.normal . ' guibg=NONE ctermfg=110 ctermbg=NONE cterm=bold gui=bold'
-  execute 'highlight BannerDim guifg=' . l:p.other . ' guibg=NONE ctermfg=247 ctermbg=NONE'
   " LSP diagnostics + references
   execute 'highlight lspError   guifg=' . l:p.error   . ' guibg=NONE ctermfg=203'
   execute 'highlight lspWarning guifg=' . l:p.warning . ' guibg=NONE ctermfg=221'
@@ -408,7 +406,7 @@ command! ThemeHelp            call VimenhancedThemeHelp()
 command! ThemeNext            call VimenhancedNextTheme()
 nnoremap <silent> <leader>th :ThemeNext<CR>
 
-" :Palette <name> changes UI accents (statusline, modes, popup, banner,
+" :Palette <name> changes UI accents (statusline, modes, popup,
 " splits and terminal) independently of the syntax colorscheme
 command! -nargs=1 -complete=customlist,VimenhancedPaletteComplete Palette call VimenhancedPaletteApply(<q-args>)
 command! PaletteNext call VimenhancedNextPalette()
@@ -474,71 +472,6 @@ augroup END
 
 set statusline=%!VimenhancedStatusLine()
 
-" --- 6. VIM ASCII banner (start screen, English only) ---
-" Shows a big VIM logo when Vim starts with no file.
-" Reopen anytime with :Banner or <leader>st.
-function! VimenhancedBanner() abort
-  enew
-  setlocal buftype=nofile bufhidden=wipe nobuflisted noswapfile
-  setlocal nonumber norelativenumber nocursorline noshowcmd noruler
-  setlocal filetype=vimenhanced-banner
-  let l:art = [
-        \ '',
-        \ '',
-        \ '__      _______ __  __',
-        \ '\ \    / /_ _|  \/  |',
-        \ ' \ \  / / | || |\/| |',
-        \ '  \ \/ /  | || |  | |',
-        \ '   \_/   |___|_|  |_|',
-        \ '',
-        \ '100% Vimscript - 13 dark themes - split/vsplit - terminal',
-        \ '',
-        \ 'Type  :e <file>      to edit a file',
-        \ '      :ThemeHelp     to list 13 dark themes',
-        \ '      :PaletteHelp   to list UI color palettes',
-        \ '      <leader>th     to cycle themes',
-        \ '      <leader>cp     to cycle color palettes',
-        \ '      :Vsplit/:Split to split windows',
-        \ '      :VTerm/:HTerm  to open a split terminal',
-        \ '      <leader>T      to toggle floating terminal',
-        \ '      <leader>f      to fix with ESLint/Prettier',
-        \ '',
-        \ 'Press q, i or o to start editing',
-        \ ]
-  call setline(1, l:art)
-  " Center each line in the current window
-  let l:width = winwidth(0)
-  for l:n in range(1, line('$'))
-    let l:line = getline(l:n)
-    let l:pad = (l:width - strwidth(l:line)) / 2
-    if l:pad > 0
-      call setline(l:n, repeat(' ', l:pad) . l:line)
-    endif
-  endfor
-  setlocal nomodifiable readonly nomodified
-  " Banner colors follow the active theme (see VimenhancedHighlights)
-  call VimenhancedHighlights()
-  syntax clear
-  syntax match BannerVim /^[ ]*__.*$/ contains=NONE
-  syntax match BannerVim /^[ ]*\\.*|.*$/ contains=NONE
-  syntax match BannerDim /^[ ]*100%.*$/
-  syntax match BannerDim /^[ ]*Type.*$/
-  syntax match BannerDim /^[ ]*Press.*$/
-  syntax match BannerDim /^[ ]*:.*$/
-  syntax match BannerDim /^[ ]*<leader>.*$/
-  nnoremap <silent> <buffer> q :enew<CR>
-  nnoremap <silent> <buffer> i :enew<CR>:startinsert<CR>
-  nnoremap <silent> <buffer> o :enew<CR>
-  nnoremap <silent> <buffer> <CR> :enew<CR>
-endfunction
-
-command! Banner call VimenhancedBanner()
-nnoremap <silent> <leader>st :Banner<CR>
-
-augroup VimenhancedStart
-  autocmd!
-  autocmd VimEnter * if argc() == 0 && bufname('') ==# '' && getline(1) ==# '' && line('$') == 1 | call VimenhancedBanner() | endif
-augroup END
 
 " --- 7. Syntax highlight extras ---
 syntax enable
