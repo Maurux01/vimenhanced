@@ -1,10 +1,14 @@
 " ============================================================
-"  vimenhanced - vimrc 100% Vimscript (no Lua, no LSP)
-"  - Line numbers on every line
-"  - No ~ on empty lines
-"  - Dark-only themes (<leader>th to cycle, :ThemeHelp to list)
-"  - Syntax highlight + auto-close "" '' {} [] ()
-"  - Pretty autocomplete popup (native, no plugins needed)
+"  vimenhanced - 100% Vimscript (no Lua required, Vim 9+ / Neovim)
+"  - Catppuccin Mocha by default + 13 dark themes (<leader>th)
+"  - Switchable UI color palettes (:Palette, <leader>cp), saved between sessions
+"  - Split / vsplit by command (:Split, :Vsplit, :SplitNew, :VsplitNew)
+"  - Line numbers on every line, no ~ on empty lines
+"  - Fullstack syntax: JS/TS/JSX/TSX/HTML/CSS/SCSS/Java/Python/Lua/Vim
+"  - Intellisense: vim-lsp + asyncomplete (completion, hover, goto, rename)
+"  - ESLint via ALE (+ auto-fix on demand with <leader>f)
+"  - Integrated terminal (:VTerm, :HTerm, :TermToggle) + floating (<leader>T)
+"  - Auto-close "" '' {} [] () + VIM ASCII banner (<leader>st)
 " ============================================================
 
 " --- Basics ---
@@ -15,18 +19,32 @@ set encoding=utf-8
 set backspace=indent,eol,start
 set hidden
 set history=200
-set updatetime=300
-set timeoutlen=400
+set updatetime=250
+set timeoutlen=350
+set ttimeout
+set ttimeoutlen=30
+" New splits open to the right / below (intuitive for code + terminal)
+set splitright
+set splitbelow
+" Speed: skip redraws in macros/scripts and don't highlight huge minified lines
+set lazyredraw
+set ttyfast
+set synmaxcol=160
+set redrawtime=1500
+set regexpengine=0
+if has('nvim-0.10') || has('patch-9.0.0640')
+  set smoothscroll
+endif
 
-" --- 1. Line numbers ---
+" --- 1. Real line numbers on every line, no ~ on empty lines ---
 set number
-"set relativenumber   " uncomment for relative numbers
+set norelativenumber
 set numberwidth=4
 set ruler
 set showcmd
 
-" --- 2. Hide ~ on empty lines ---
-set fillchars=eob:\ 
+" --- 2. Hide ~ on empty lines (and draw clean split separators) ---
+set fillchars=eob:\ ,vert:│
 augroup HideTildes
   autocmd!
   autocmd ColorScheme,VimEnter * highlight! link EndOfBuffer Ignore
@@ -50,7 +68,7 @@ if has('gui_running')
   set lines=35 columns=110
 endif
 
-" --- 4. Plugins (Vimscript only, no Lua, no LSP) ---
+" --- 4. Plugins (Vimscript only, no Lua required) ---
 " vim-plug bootstrap (Windows and Linux)
 let s:plug_vim = expand('~/.vim/autoload/plug.vim')
 let s:plug_dir = expand('~/.vim/plugged')
@@ -62,7 +80,7 @@ if empty(glob(s:plug_vim))
   if has('win32') || has('win64')
     silent! !powershell -NoProfile -Command "New-Item -ItemType Directory -Force $HOME/vimfiles/autoload | Out-Null; Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim -OutFile $HOME/vimfiles/autoload/plug.vim"
   else
-    silent! !curl -fLo ~/.vim/autoload/plug.vim --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+    silent! !curl -fsSLo ~/.vim/autoload/plug.vim --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
   endif
   augroup PlugBootstrap
     autocmd!
@@ -72,10 +90,20 @@ endif
 
 if filereadable(s:plug_vim)
   try
+    " Filetypes that get intellisense / fullstack syntax (loaded on demand)
+    " NOTE: use g: vars because Plug evaluates its args in plug.vim's scope.
+    let g:vimenhanced_dev_fts = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact',
+          \ 'html', 'htmldjango', 'css', 'scss', 'sass', 'less', 'json', 'jsonc',
+          \ 'java', 'python', 'lua', 'vim', 'sh', 'bash', 'yaml', 'xml', 'markdown']
+    let g:vimenhanced_lsp_fts = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact',
+          \ 'html', 'css', 'scss', 'sass', 'less', 'json', 'jsonc',
+          \ 'java', 'python', 'lua', 'vim']
+    let g:vimenhanced_lint_fts = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact']
+
     call plug#begin(s:plug_dir)
-    " Dark-only themes (no light themes)
+    " Dark-only themes (Catppuccin Mocha is the default)
+    Plug 'catppuccin/vim', { 'as': 'catppuccin', 'branch': 'main' }
     Plug 'morhetz/gruvbox'
-    Plug 'catppuccin/vim', { 'as': 'catppuccin' }
     Plug 'dracula/vim', { 'as': 'dracula' }
     Plug 'joshdick/onedark.vim'
     Plug 'arcticicestudio/nord-vim'
@@ -84,24 +112,51 @@ if filereadable(s:plug_vim)
     Plug 'sainnhe/sonokai'
     Plug 'tomasr/molokai'
     Plug 'ghifarit53/tokyonight-vim'
-    " Auto-close "" '' {} [] () (pure Vimscript)
+    " Auto-close "" '' {} [] () (pure Vimscript, lightweight)
     Plug 'jiangmiao/auto-pairs'
+    " Fullstack syntax + color highlighting, loaded only for dev filetypes
+    Plug 'pangloss/vim-javascript', { 'for': ['javascript', 'javascriptreact', 'typescript', 'typescriptreact'] }
+    Plug 'HerringtonDarkholme/yats.vim', { 'for': ['typescript', 'typescriptreact'] }
+    Plug 'othree/html5.vim', { 'for': ['html', 'htmldjango'] }
+    Plug 'hail2u/vim-css3-syntax', { 'for': ['css', 'scss', 'sass', 'less'] }
+    Plug 'ap/vim-css-color', { 'for': ['css', 'scss', 'sass', 'less', 'html', 'javascript', 'javascriptreact', 'typescript', 'typescriptreact'] }
+    Plug 'vim-python/python-syntax', { 'for': ['python'] }
+    Plug 'mattn/emmet-vim', { 'for': ['html', 'css', 'scss', 'sass', 'less', 'javascriptreact', 'typescriptreact'] }
+    " Fast code suggestions: LSP + async completion + snippets + file paths
+    Plug 'prabirshrestha/asyncomplete.vim'
+    Plug 'prabirshrestha/asyncomplete-buffer.vim'
+    Plug 'prabirshrestha/asyncomplete-file.vim', { 'for': g:vimenhanced_dev_fts }
+    Plug 'hrsh7th/vim-vsnip', { 'for': g:vimenhanced_dev_fts }
+    Plug 'hrsh7th/vim-vsnip-integ', { 'for': g:vimenhanced_dev_fts }
+    Plug 'rafamadriz/friendly-snippets', { 'for': g:vimenhanced_dev_fts }
+    Plug 'prabirshrestha/vim-lsp', { 'for': g:vimenhanced_lsp_fts }
+    Plug 'mattn/vim-lsp-settings', { 'for': g:vimenhanced_lsp_fts }
+    Plug 'prabirshrestha/asyncomplete-lsp.vim', { 'for': g:vimenhanced_lsp_fts }
+    " ESLint + fixers, loaded only for JS/TS buffers
+    Plug 'dense-analysis/ale', { 'for': g:vimenhanced_lint_fts }
+    " Floating terminal, loaded on first use
+    Plug 'voldikss/vim-floaterm', { 'on': ['FloatermNew', 'FloatermToggle', 'FloatermShow', 'FloatermHide', 'FloatermKill', 'FloatermSend'] }
     call plug#end()
   catch
     " plug.vim unreadable in this session (e.g. -u NONE): skip plugins
   endtry
 endif
 
-" --- 5. Dark-only themes ---
-" Cycle with <leader>th (default leader is \). List with :ThemeHelp.
+" --- 5. Dark-only themes + switchable UI palettes ---
+" Catppuccin Mocha is the default. Cycle themes with <leader>th or :Theme <Tab>,
+" list with :ThemeHelp. Switch UI accent palettes independently with :Palette
+" <Tab> or <leader>cp, list with :PaletteHelp. Choices are saved between sessions.
 " Each theme below is dark-only (background=dark is enforced).
-let g:vimenhanced_theme = get(g:, 'vimenhanced_theme', 'gruvbox')
-let s:themes = ['gruvbox', 'catppuccin_mocha', 'habamax', 'dracula', 'onedark', 'nord', 'gruvbox-material', 'everforest', 'sonokai', 'molokai', 'tokyonight']
+let s:themes = ['catppuccin_mocha', 'catppuccin_macchiato', 'catppuccin_frappe',
+      \ 'gruvbox', 'habamax', 'dracula', 'onedark', 'nord', 'gruvbox-material',
+      \ 'everforest', 'sonokai', 'molokai', 'tokyonight']
 
 " Theme options (must be set before :colorscheme)
 let g:gruvbox_contrast_dark = 'hard'
 let g:gruvbox_invert_selection = 0
 let g:catppuccin_flavour = 'mocha'
+let g:catppuccin_bold = 1
+let g:catppuccin_italic = 1
 let g:gruvbox_material_background = 'hard'
 let g:gruvbox_material_foreground = 'original'
 let g:everforest_background = 'hard'
@@ -109,52 +164,153 @@ let g:sonokai_style = 'andromeda'
 let g:tokyonight_style = 'storm'
 let g:onedark_termcolors = 256
 
-" Per-theme accent palette. Statusline, mode labels, popup menu and
-" banner all read from here, so every color follows the active scheme.
-" Keys: normal / insert / visual / replace / command / other / fg /
-" st_bg / st_nc / pmenu_bg
+" Per-theme palette. Statusline, mode labels, popup menu, banner, search,
+" diagnostics and terminal border all read from here, so the whole UI
+" follows the active colorscheme (Catppuccin Mocha by default).
+" Base keys: normal/insert/visual/replace/command/other/fg/st_bg/st_nc/pmenu_bg
+" Extra keys: error/warning/info/hint/teal/mauve/peach/border/crust
+let s:default_palette = {
+      \ 'error': '#f38ba8', 'warning': '#f9e2af', 'info': '#89b4fa',
+      \ 'hint': '#94e2d5', 'teal': '#94e2d5', 'mauve': '#cba6f7',
+      \ 'peach': '#fab387', 'border': '#585b70', 'crust': '#11111b',
+      \ }
 let s:palettes = {
-      \ 'gruvbox':          {'normal': '#83a598', 'insert': '#b8bb26', 'visual': '#d3869b', 'replace': '#fb4934', 'command': '#fabd2f', 'other': '#a89984', 'fg': '#ebdbb2', 'st_bg': '#3c3836', 'st_nc': '#282828', 'pmenu_bg': '#3c3836'},
-      \ 'catppuccin_mocha': {'normal': '#89b4fa', 'insert': '#a6e3a1', 'visual': '#cba6f7', 'replace': '#f38ba8', 'command': '#f9e2af', 'other': '#bac2de', 'fg': '#cdd6f4', 'st_bg': '#313244', 'st_nc': '#181825', 'pmenu_bg': '#313244'},
+      \ 'catppuccin_mocha': {'normal': '#89b4fa', 'insert': '#a6e3a1', 'visual': '#cba6f7', 'replace': '#f38ba8', 'command': '#f9e2af', 'other': '#bac2de', 'fg': '#cdd6f4', 'st_bg': '#313244', 'st_nc': '#181825', 'pmenu_bg': '#313244', 'error': '#f38ba8', 'warning': '#f9e2af', 'info': '#89b4fa', 'hint': '#94e2d5', 'teal': '#94e2d5', 'mauve': '#cba6f7', 'peach': '#fab387', 'border': '#585b70', 'crust': '#11111b'},
+      \ 'catppuccin_macchiato': {'normal': '#8aadf4', 'insert': '#a6da95', 'visual': '#c6a0f6', 'replace': '#ed8796', 'command': '#f5a97f', 'other': '#b7bdf8', 'fg': '#cad3f5', 'st_bg': '#363a4f', 'st_nc': '#1e2030', 'pmenu_bg': '#363a4f', 'error': '#ed8796', 'warning': '#eed49f', 'info': '#8aadf4', 'hint': '#8bd5ca', 'teal': '#8bd5ca', 'mauve': '#c6a0f6', 'peach': '#f5a97f', 'border': '#676e95', 'crust': '#181926'},
+      \ 'catppuccin_frappe': {'normal': '#8caaee', 'insert': '#a6d189', 'visual': '#ca9ee6', 'replace': '#e78284', 'command': '#f4a261', 'other': '#b5bfe2', 'fg': '#c6d0f5', 'st_bg': '#414559', 'st_nc': '#303446', 'pmenu_bg': '#414559', 'error': '#e78284', 'warning': '#e5c890', 'info': '#8caaee', 'hint': '#81c8be', 'teal': '#81c8be', 'mauve': '#ca9ee6', 'peach': '#f4a261', 'border': '#737994', 'crust': '#23273a'},
+      \ 'gruvbox':          {'normal': '#83a598', 'insert': '#b8bb26', 'visual': '#d3869b', 'replace': '#fb4934', 'command': '#fabd2f', 'other': '#a89984', 'fg': '#ebdbb2', 'st_bg': '#3c3836', 'st_nc': '#282828', 'pmenu_bg': '#3c3836', 'error': '#fb4934', 'warning': '#fabd2f', 'info': '#83a598', 'hint': '#8ec07c', 'teal': '#8ec07c', 'mauve': '#d3869b', 'peach': '#fe8019', 'border': '#665c54', 'crust': '#1d2021'},
       \ 'habamax':           {'normal': '#87afff', 'insert': '#a9dc76', 'visual': '#d19df0', 'replace': '#e06c75', 'command': '#e5c07b', 'other': '#9e9e9e', 'fg': '#eeeeee', 'st_bg': '#3a3a3a', 'st_nc': '#2a2a2a', 'pmenu_bg': '#3a3a3a'},
-      \ 'dracula':           {'normal': '#bd93f9', 'insert': '#50fa7b', 'visual': '#ff79c6', 'replace': '#ff5555', 'command': '#f1fa8c', 'other': '#8be9fd', 'fg': '#f8f8f2', 'st_bg': '#44475a', 'st_nc': '#282a36', 'pmenu_bg': '#44475a'},
-      \ 'onedark':           {'normal': '#61afef', 'insert': '#98c379', 'visual': '#c678dd', 'replace': '#e06c75', 'command': '#e5c07b', 'other': '#5c6370', 'fg': '#abb2bf', 'st_bg': '#3e4452', 'st_nc': '#282c34', 'pmenu_bg': '#3e4452'},
-      \ 'nord':              {'normal': '#88c0d0', 'insert': '#a3be8c', 'visual': '#b48ead', 'replace': '#bf616a', 'command': '#ebcb8b', 'other': '#81a1c1', 'fg': '#eceff4', 'st_bg': '#3b4252', 'st_nc': '#2e3440', 'pmenu_bg': '#3b4252'},
-      \ 'gruvbox-material':  {'normal': '#7daea3', 'insert': '#a9b665', 'visual': '#d3869b', 'replace': '#ea6962', 'command': '#d8a657', 'other': '#a89984', 'fg': '#d4be98', 'st_bg': '#3c3836', 'st_nc': '#1d2021', 'pmenu_bg': '#3c3836'},
-      \ 'everforest':        {'normal': '#7fbbb3', 'insert': '#a7c080', 'visual': '#d699b6', 'replace': '#e67e80', 'command': '#dbbc7f', 'other': '#859289', 'fg': '#d3c6aa', 'st_bg': '#3d484d', 'st_nc': '#2b3339', 'pmenu_bg': '#3d484d'},
-      \ 'sonokai':           {'normal': '#76cce0', 'insert': '#a7df78', 'visual': '#b39df3', 'replace': '#fc5d7c', 'command': '#e7c664', 'other': '#9aa8e3', 'fg': '#e1e3e4', 'st_bg': '#3b3841', 'st_nc': '#221f22', 'pmenu_bg': '#3b3841'},
-      \ 'molokai':           {'normal': '#66d9ef', 'insert': '#a6e22e', 'visual': '#ae81ff', 'replace': '#f92672', 'command': '#e6db74', 'other': '#a59f85', 'fg': '#f8f8f2', 'st_bg': '#3b3a32', 'st_nc': '#1b1d1e', 'pmenu_bg': '#3b3a32'},
-      \ 'tokyonight':        {'normal': '#7aa2f7', 'insert': '#9ece6a', 'visual': '#bb9af7', 'replace': '#f7768e', 'command': '#e0af68', 'other': '#565f89', 'fg': '#c0caf5', 'st_bg': '#24283b', 'st_nc': '#1a1b26', 'pmenu_bg': '#24283b'},
+      \ 'dracula':           {'normal': '#bd93f9', 'insert': '#50fa7b', 'visual': '#ff79c6', 'replace': '#ff5555', 'command': '#f1fa8c', 'other': '#8be9fd', 'fg': '#f8f8f2', 'st_bg': '#44475a', 'st_nc': '#282a36', 'pmenu_bg': '#44475a', 'error': '#ff5555', 'warning': '#f1fa8c', 'info': '#8be9fd', 'hint': '#50fa7b'},
+      \ 'onedark':           {'normal': '#61afef', 'insert': '#98c379', 'visual': '#c678dd', 'replace': '#e06c75', 'command': '#e5c07b', 'other': '#5c6370', 'fg': '#abb2bf', 'st_bg': '#3e4452', 'st_nc': '#282c34', 'pmenu_bg': '#3e4452', 'error': '#e06c75', 'warning': '#e5c07b', 'info': '#61afef', 'hint': '#56b6c2'},
+      \ 'nord':              {'normal': '#88c0d0', 'insert': '#a3be8c', 'visual': '#b48ead', 'replace': '#bf616a', 'command': '#ebcb8b', 'other': '#81a1c1', 'fg': '#eceff4', 'st_bg': '#3b4252', 'st_nc': '#2e3440', 'pmenu_bg': '#3b4252', 'error': '#bf616a', 'warning': '#ebcb8b', 'info': '#88c0d0', 'hint': '#8fbcbb'},
+      \ 'gruvbox-material':  {'normal': '#7daea3', 'insert': '#a9b665', 'visual': '#d3869b', 'replace': '#ea6962', 'command': '#d8a657', 'other': '#a89984', 'fg': '#d4be98', 'st_bg': '#3c3836', 'st_nc': '#1d2021', 'pmenu_bg': '#3c3836', 'error': '#ea6962', 'warning': '#d8a657', 'info': '#7daea3', 'hint': '#89b482'},
+      \ 'everforest':        {'normal': '#7fbbb3', 'insert': '#a7c080', 'visual': '#d699b6', 'replace': '#e67e80', 'command': '#dbbc7f', 'other': '#859289', 'fg': '#d3c6aa', 'st_bg': '#3d484d', 'st_nc': '#2b3339', 'pmenu_bg': '#3d484d', 'error': '#e67e80', 'warning': '#dbbc7f', 'info': '#7fbbb3', 'hint': '#83c092'},
+      \ 'sonokai':           {'normal': '#76cce0', 'insert': '#a7df78', 'visual': '#b39df3', 'replace': '#fc5d7c', 'command': '#e7c664', 'other': '#9aa8e3', 'fg': '#e1e3e4', 'st_bg': '#3b3841', 'st_nc': '#221f22', 'pmenu_bg': '#3b3841', 'error': '#fc5d7c', 'warning': '#e7c664', 'info': '#76cce0', 'hint': '#9ed072'},
+      \ 'molokai':           {'normal': '#66d9ef', 'insert': '#a6e22e', 'visual': '#ae81ff', 'replace': '#f92672', 'command': '#e6db74', 'other': '#a59f85', 'fg': '#f8f8f2', 'st_bg': '#3b3a32', 'st_nc': '#1b1d1e', 'pmenu_bg': '#3b3a32', 'error': '#f92672', 'warning': '#e6db74', 'info': '#66d9ef', 'hint': '#a6e22e'},
+      \ 'tokyonight':        {'normal': '#7aa2f7', 'insert': '#9ece6a', 'visual': '#bb9af7', 'replace': '#f7768e', 'command': '#e0af68', 'other': '#565f89', 'fg': '#c0caf5', 'st_bg': '#24283b', 'st_nc': '#1a1b26', 'pmenu_bg': '#24283b', 'error': '#f7768e', 'warning': '#e0af68', 'info': '#7aa2f7', 'hint': '#73daca'},
       \ }
 
-function! VimenhancedPalette() abort
-  if has_key(s:palettes, g:vimenhanced_theme)
-    return s:palettes[g:vimenhanced_theme]
+" Custom accent palettes: add entries here before sourcing .vimrc, e.g.
+" let g:vimenhanced_palettes = {'amber': {'normal': '#ffb000', 'insert': '#ffd580'}}
+" Missing keys fall back to the active theme's palette / s:default_palette.
+let g:vimenhanced_palettes = get(g:, 'vimenhanced_palettes', {})
+
+" Persist the selected theme + palette across sessions
+let s:theme_dir = expand('~/.vim')
+let s:theme_file = expand('~/.vim/vimenhanced.theme')
+if has('win32') || has('win64')
+  let s:theme_dir = expand('~/vimfiles')
+  let s:theme_file = expand('~/vimfiles/vimenhanced.theme')
+endif
+
+function! VimenhancedLoadThemeState() abort
+  let l:state = {'theme': '', 'palette': ''}
+  if filereadable(s:theme_file)
+    for l:line in readfile(s:theme_file)
+      if l:line =~# '^theme='
+        let l:state.theme = substitute(l:line, '^theme=', '', '')
+      elseif l:line =~# '^palette='
+        let l:state.palette = substitute(l:line, '^palette=', '', '')
+      endif
+    endfor
   endif
-  return s:palettes['habamax']
+  return l:state
+endfunction
+
+function! VimenhancedSaveThemeState() abort
+  try
+    if !isdirectory(s:theme_dir)
+      call mkdir(s:theme_dir, 'p')
+    endif
+    call writefile(['theme=' . g:vimenhanced_theme, 'palette=' . g:vimenhanced_palette], s:theme_file)
+  catch
+    " Read-only home or restricted permissions: keep going without saving
+  endtry
+endfunction
+
+function! VimenhancedPaletteNames() abort
+  return sort(keys(extend(copy(s:palettes), g:vimenhanced_palettes)))
+endfunction
+
+let s:saved_state = VimenhancedLoadThemeState()
+let g:vimenhanced_theme = get(g:, 'vimenhanced_theme', s:saved_state.theme)
+if empty(g:vimenhanced_theme) || index(s:themes, g:vimenhanced_theme) < 0
+  let g:vimenhanced_theme = 'catppuccin_mocha'
+endif
+let g:vimenhanced_palette = get(g:, 'vimenhanced_palette', s:saved_state.palette)
+if empty(g:vimenhanced_palette)
+  let g:vimenhanced_palette = g:vimenhanced_theme
+endif
+
+" Resolve active palette: theme base + optional independent accent override.
+function! VimenhancedPalette() abort
+  let l:theme = has_key(s:palettes, g:vimenhanced_theme) ? g:vimenhanced_theme : 'habamax'
+  let l:p = extend(copy(s:default_palette), s:palettes[l:theme])
+  let l:key = get(g:, 'vimenhanced_palette', '')
+  if !empty(l:key) && l:key !=# l:theme
+    if has_key(g:vimenhanced_palettes, l:key)
+      call extend(l:p, g:vimenhanced_palettes[l:key])
+    elseif has_key(s:palettes, l:key)
+      call extend(l:p, s:palettes[l:key])
+    endif
+  endif
+  return l:p
 endfunction
 
 " NOTE: colorscheme clears ALL highlights, so Mode* + Pmenu + StatusLine
-" + Banner must be re-applied after every :colorscheme.
+" + Banner + diagnostics + splits + terminal must be re-applied after :colorscheme.
 function! VimenhancedHighlights() abort
   let l:p = VimenhancedPalette()
   execute 'highlight Pmenu      ctermfg=255 ctermbg=237 guifg=' . l:p.fg . ' guibg=' . l:p.pmenu_bg
-  execute 'highlight PmenuSel   ctermfg=16  ctermbg=110 cterm=bold guifg=#000000 guibg=' . l:p.normal . ' gui=bold'
+  execute 'highlight PmenuSel   ctermfg=16  ctermbg=110 cterm=bold guifg=' . l:p.crust . ' guibg=' . l:p.normal . ' gui=bold'
   execute 'highlight PmenuSbar  ctermbg=238 guibg=' . l:p.st_nc
   execute 'highlight PmenuThumb ctermbg=110 guibg=' . l:p.normal
   execute 'highlight CursorLineNr ctermfg=110 cterm=bold guifg=' . l:p.normal . ' gui=bold'
   execute 'highlight MatchParen cterm=bold gui=bold guifg=' . l:p.command . ' guibg=' . l:p.st_bg
-  execute 'highlight ModeNormal  ctermfg=16 ctermbg=110 cterm=bold guifg=#000000 guibg=' . l:p.normal . ' gui=bold'
-  execute 'highlight ModeInsert  ctermfg=16 ctermbg=150 cterm=bold guifg=#000000 guibg=' . l:p.insert . ' gui=bold'
-  execute 'highlight ModeVisual  ctermfg=16 ctermbg=176 cterm=bold guifg=#000000 guibg=' . l:p.visual . ' gui=bold'
-  execute 'highlight ModeReplace ctermfg=16 ctermbg=203 cterm=bold guifg=#000000 guibg=' . l:p.replace . ' gui=bold'
-  execute 'highlight ModeCommand ctermfg=16 ctermbg=221 cterm=bold guifg=#000000 guibg=' . l:p.command . ' gui=bold'
-  execute 'highlight ModeOther   ctermfg=16 ctermbg=247 cterm=bold guifg=#000000 guibg=' . l:p.other . ' gui=bold'
-  execute 'highlight StatusLine   ctermfg=255 ctermbg=237 guifg=' . l:p.fg . ' guibg=' . l:p.st_bg
-  execute 'highlight StatusLineNC ctermfg=247 ctermbg=235 guifg=' . l:p.other . ' guibg=' . l:p.st_nc
+  execute 'highlight ModeNormal  ctermfg=16 ctermbg=110 cterm=bold guifg=' . l:p.crust . ' guibg=' . l:p.normal . ' gui=bold'
+  execute 'highlight ModeInsert  ctermfg=16 ctermbg=150 cterm=bold guifg=' . l:p.crust . ' guibg=' . l:p.insert . ' gui=bold'
+  execute 'highlight ModeVisual  ctermfg=16 ctermbg=176 cterm=bold guifg=' . l:p.crust . ' guibg=' . l:p.visual . ' gui=bold'
+  execute 'highlight ModeReplace ctermfg=16 ctermbg=203 cterm=bold guifg=' . l:p.crust . ' guibg=' . l:p.replace . ' gui=bold'
+  execute 'highlight ModeCommand ctermfg=16 ctermbg=221 cterm=bold guifg=' . l:p.crust . ' guibg=' . l:p.command . ' gui=bold'
+  execute 'highlight ModeOther   ctermfg=16 ctermbg=247 cterm=bold guifg=' . l:p.crust . ' guibg=' . l:p.other . ' gui=bold'
+  execute 'highlight StatusLine   term=NONE cterm=NONE gui=NONE ctermfg=255 ctermbg=237 guifg=' . l:p.fg . ' guibg=' . l:p.st_bg
+  execute 'highlight StatusLineNC term=NONE cterm=NONE gui=NONE ctermfg=247 ctermbg=235 guifg=' . l:p.other . ' guibg=' . l:p.st_nc
+  " Terminal windows use their own statusline highlight groups
+  execute 'highlight StatusLineTerm   term=NONE cterm=NONE gui=NONE ctermfg=255 ctermbg=237 guifg=' . l:p.fg . ' guibg=' . l:p.st_bg
+  execute 'highlight StatusLineTermNC term=NONE cterm=NONE gui=NONE ctermfg=247 ctermbg=235 guifg=' . l:p.other . ' guibg=' . l:p.st_nc
+  " Split separators follow the palette
+  execute 'highlight VertSplit   term=NONE cterm=NONE gui=NONE ctermfg=247 ctermbg=234 guifg=' . l:p.border . ' guibg=' . l:p.crust
+  if has('nvim')
+    execute 'highlight WinSeparator term=NONE cterm=NONE gui=NONE guifg=' . l:p.border . ' guibg=' . l:p.crust
+    execute 'highlight TermCursor   ctermfg=16 ctermbg=150 guifg=' . l:p.crust . ' guibg=' . l:p.insert
+  endif
+  execute 'highlight Search     ctermfg=16 ctermbg=221 guifg=' . l:p.crust . ' guibg=' . l:p.command
+  execute 'highlight IncSearch  ctermfg=16 ctermbg=110 guifg=' . l:p.crust . ' guibg=' . l:p.peach . ' gui=bold'
   execute 'highlight BannerVim guifg=' . l:p.normal . ' guibg=NONE ctermfg=110 ctermbg=NONE cterm=bold gui=bold'
   execute 'highlight BannerSub guifg=' . l:p.fg . ' guibg=NONE ctermfg=255 ctermbg=NONE'
   execute 'highlight BannerDim guifg=' . l:p.other . ' guibg=NONE ctermfg=247 ctermbg=NONE'
+  " LSP diagnostics + references
+  execute 'highlight lspError   guifg=' . l:p.error   . ' guibg=NONE ctermfg=203'
+  execute 'highlight lspWarning guifg=' . l:p.warning . ' guibg=NONE ctermfg=221'
+  execute 'highlight lspInfo    guifg=' . l:p.info    . ' guibg=NONE ctermfg=110'
+  execute 'highlight lspHint    guifg=' . l:p.hint    . ' guibg=NONE ctermfg=150'
+  execute 'highlight lspReference guifg=NONE guibg=' . l:p.st_bg . ' ctermbg=237'
+  " ALE (ESLint) virtual text and highlights
+  execute 'highlight ALEVirtualTextError   guifg=' . l:p.error   . ' ctermfg=203'
+  execute 'highlight ALEVirtualTextWarning guifg=' . l:p.warning . ' ctermfg=221'
+  execute 'highlight ALEVirtualTextInfo    guifg=' . l:p.info    . ' ctermfg=110'
+  execute 'highlight ALEVirtualTextStyleError   guifg=' . l:p.error   . ' ctermfg=203'
+  execute 'highlight ALEVirtualTextStyleWarning guifg=' . l:p.warning . ' ctermfg=221'
+  execute 'highlight ALEError   guifg=' . l:p.error   . ' ctermfg=203 gui=undercurl cterm=underline'
+  execute 'highlight ALEWarning guifg=' . l:p.warning . ' ctermfg=221 gui=undercurl cterm=underline'
+  " Floating terminal (rounded Catppuccin border)
+  execute 'highlight Floaterm       guifg=' . l:p.fg    . ' guibg=' . l:p.crust . ' ctermfg=255 ctermbg=234'
+  execute 'highlight FloatermBorder guifg=' . l:p.border . ' guibg=' . l:p.crust . ' ctermfg=247 ctermbg=234'
+  execute 'highlight FloatermTitle  guifg=' . l:p.teal  . ' guibg=' . l:p.crust . ' ctermfg=150 ctermbg=234 gui=bold'
+  if has('nvim')
+    execute 'highlight NormalFloat guifg=' . l:p.fg . ' guibg=' . l:p.crust
+    execute 'highlight FloatBorder guifg=' . l:p.border . ' guibg=' . l:p.crust
+  endif
 endfunction
 
 augroup VimenhancedHighlights
@@ -162,11 +318,25 @@ augroup VimenhancedHighlights
   autocmd ColorScheme * call VimenhancedHighlights()
 augroup END
 
-function! VimenhancedTheme(name) abort
+function! VimenhancedTheme(name, ...) abort
+  if index(s:themes, a:name) < 0
+    echoerr 'Unknown theme: ' . a:name . ' (see :ThemeHelp)'
+    return
+  endif
+  " Passing 0 avoids overwriting the saved state on startup
+  let l:save = get(a:000, 0, 1)
   let g:vimenhanced_theme = a:name
+  let g:vimenhanced_palette = a:name
+  " Keep catppuccin/vim flavour in sync with the selected Catppuccin variant
+  if a:name =~# '^catppuccin_'
+    let g:catppuccin_flavour = substitute(a:name, '^catppuccin_', '', '')
+  endif
   set background=dark
   silent! execute 'colorscheme ' . a:name
   call VimenhancedHighlights()
+  if l:save
+    call VimenhancedSaveThemeState()
+  endif
 endfunction
 
 function! VimenhancedNextTheme() abort
@@ -179,13 +349,51 @@ function! VimenhancedNextTheme() abort
   echo 'theme: ' . l:next
 endfunction
 
-function! VimenhancedThemeHelp() abort
-  echo 'Dark themes: ' . join(s:themes, ', ')
-  echo 'Use :Theme<Rab><Tab> or <leader>th to cycle. Current: ' . g:vimenhanced_theme
+function! VimenhancedThemeComplete(arglead, cmdline, cursorpos) abort
+  return filter(copy(s:themes), 'stridx(v:val, a:arglead) == 0')
 endfunction
 
+function! VimenhancedThemeHelp() abort
+  echo 'Dark themes (' . len(s:themes) . '): ' . join(s:themes, ', ')
+  echo 'Use :Theme <Tab> or <leader>th to cycle. Current: ' . g:vimenhanced_theme . ' | palette: ' . g:vimenhanced_palette
+endfunction
+
+function! VimenhancedPaletteApply(name) abort
+  if !has_key(s:palettes, a:name) && !has_key(g:vimenhanced_palettes, a:name)
+    echoerr 'Unknown palette: ' . a:name . ' (see :PaletteHelp)'
+    return
+  endif
+  let g:vimenhanced_palette = a:name
+  call VimenhancedHighlights()
+  call VimenhancedSaveThemeState()
+  echo 'palette: ' . a:name
+endfunction
+
+function! VimenhancedNextPalette() abort
+  let l:names = VimenhancedPaletteNames()
+  let l:idx = index(l:names, g:vimenhanced_palette)
+  if l:idx < 0
+    let l:idx = 0
+  endif
+  call VimenhancedPaletteApply(l:names[(l:idx + 1) % len(l:names)])
+endfunction
+
+function! VimenhancedPaletteComplete(arglead, cmdline, cursorpos) abort
+  return filter(VimenhancedPaletteNames(), 'stridx(v:val, a:arglead) == 0')
+endfunction
+
+function! VimenhancedPaletteHelp() abort
+  echo 'UI palettes: ' . join(VimenhancedPaletteNames(), ', ')
+  echo 'Use :Palette <Tab> or <leader>cp to change accents without changing syntax colors. Current: ' . g:vimenhanced_palette
+endfunction
+
+" :Theme <name> (with <Tab> completion) + legacy shortcuts
+command! -nargs=1 -complete=customlist,VimenhancedThemeComplete Theme call VimenhancedTheme(<q-args>)
 command! ThemeGruvbox         call VimenhancedTheme('gruvbox')
 command! ThemeCatppuccin      call VimenhancedTheme('catppuccin_mocha')
+command! ThemeCatppuccinMocha call VimenhancedTheme('catppuccin_mocha')
+command! ThemeCatppuccinMacchiato call VimenhancedTheme('catppuccin_macchiato')
+command! ThemeCatppuccinFrappe    call VimenhancedTheme('catppuccin_frappe')
 command! ThemeHabamax         call VimenhancedTheme('habamax')
 command! ThemeDracula         call VimenhancedTheme('dracula')
 command! ThemeOnedark         call VimenhancedTheme('onedark')
@@ -197,10 +405,17 @@ command! ThemeMolokai         call VimenhancedTheme('molokai')
 command! ThemeTokyonight      call VimenhancedTheme('tokyonight')
 command! ThemeHelp            call VimenhancedThemeHelp()
 command! ThemeNext            call VimenhancedNextTheme()
-nnoremap <silent> <leader>th :call VimenhancedNextTheme()<CR>
+nnoremap <silent> <leader>th :ThemeNext<CR>
+
+" :Palette <name> changes UI accents (statusline, modes, popup, banner,
+" splits and terminal) independently of the syntax colorscheme
+command! -nargs=1 -complete=customlist,VimenhancedPaletteComplete Palette call VimenhancedPaletteApply(<q-args>)
+command! PaletteNext call VimenhancedNextPalette()
+command! PaletteHelp call VimenhancedPaletteHelp()
+nnoremap <silent> <leader>cp :PaletteNext<CR>
 
 " Apply saved theme (silent until :PlugInstall downloads them)
-silent! call VimenhancedTheme(g:vimenhanced_theme)
+silent! call VimenhancedTheme(g:vimenhanced_theme, 0)
 
 " Current mode label: NORMAL / INSERT / VISUAL / V-LINE / V-BLOCK / etc.
 function! StatusModeLabel() abort
@@ -276,12 +491,17 @@ function! VimenhancedBanner() abort
         \ '   \_/   |___|_|  |_|',
         \ '',
         \ 'v i m e n h a n c e d',
-        \ '100% Vimscript - no Lua, no LSP - dark only',
+        \ '100% Vimscript - 13 dark themes - split/vsplit - terminal',
         \ '',
-        \ 'Type  :e <file>  to edit a file',
-        \ '      :ThemeHelp  to list dark themes',
-        \ '      <leader>th  to cycle themes',
-        \ '      :PlugInstall  to manage plugins',
+        \ 'Type  :e <file>      to edit a file',
+        \ '      :ThemeHelp     to list 13 dark themes',
+        \ '      :PaletteHelp   to list UI color palettes',
+        \ '      <leader>th     to cycle themes',
+        \ '      <leader>cp     to cycle color palettes',
+        \ '      :Vsplit/:Split to split windows',
+        \ '      :VTerm/:HTerm  to open a split terminal',
+        \ '      <leader>T      to toggle floating terminal',
+        \ '      <leader>f      to fix with ESLint/Prettier',
         \ '',
         \ 'Press q, i or o to start editing',
         \ ]
@@ -297,9 +517,7 @@ function! VimenhancedBanner() abort
   endfor
   setlocal nomodifiable readonly nomodified
   " Banner colors follow the active theme (see VimenhancedHighlights)
-  if has_key(s:palettes, g:vimenhanced_theme)
-    call VimenhancedHighlights()
-  endif
+  call VimenhancedHighlights()
   syntax clear
   syntax match BannerVim /^[ ]*__.*$/ contains=NONE
   syntax match BannerVim /^[ ]*\\.*|.*$/ contains=NONE
@@ -329,12 +547,19 @@ set showmatch
 set matchtime=2
 set hlsearch
 set incsearch
-highlight Search ctermfg=16 ctermbg=221 guifg=#000000 guibg=#e5c07b
+" Search highlight is palette-aware (VimenhancedHighlights)
 
 augroup FiletypeIndent
   autocmd!
-  autocmd FileType python,javascript,typescript,go,rust,c,cpp,java,lua,sh,bash,vim,html,css,json,yaml setlocal shiftwidth=2 tabstop=2 expandtab
+  autocmd FileType python,javascript,typescript,javascriptreact,typescriptreact,jsx,tsx,go,rust,c,cpp,java,lua,sh,bash,vim,html,htmldjango,css,scss,sass,less,vue,svelte,json,jsonc,yaml,toml,dockerfile setlocal shiftwidth=2 tabstop=2 expandtab
 augroup END
+
+" Fullstack conveniences: Emmet for HTML/CSS/JSX (<C-y>, expands snippets)
+let g:user_emmet_leader_key = '<C-y>'
+let g:user_emmet_settings = {
+      \ 'javascript.jsx': {'extends': 'jsx'},
+      \ 'typescript.tsx': {'extends': 'jsx'},
+      \ }
 
 " --- 8. Pretty native autocomplete (no plugins) ---
 set complete=.,w,b,u,t
@@ -362,13 +587,73 @@ augroup FiletypeOmni
   autocmd FileType xml        setlocal omnifunc=xmlcomplete#Complete
 augroup END
 
-" Tab / Shift-Tab / Enter (native popup only, no asyncomplete)
-inoremap <expr> <Tab>   pumvisible() ? "\<C-n>" : "\<Tab>"
-inoremap <expr> <S-Tab> pumvisible() ? "\<C-p>" : "\<S-Tab>"
+" asyncomplete.vim: LSP + buffer completions in the native popup.
+" Keep completeopt under vimenhanced's control for a consistent look.
+let g:asyncomplete_auto_popup = 1
+let g:asyncomplete_auto_completeopt = 0
+let g:asyncomplete_popup_delay = 30
+let g:asyncomplete_remove_duplicates = 1
+let g:asyncomplete_smart_completion = 1
+let g:asyncomplete_min_chars = 1
+function! VimenhancedRegisterAsyncSources() abort
+  if !exists('*asyncomplete#register_source')
+    return
+  endif
+  silent! runtime! autoload/asyncomplete/sources/buffer.vim
+  silent! runtime! autoload/asyncomplete/sources/file.vim
+  try
+    if index(asyncomplete#get_source_names(), 'buffer') == -1 && exists('*asyncomplete#sources#buffer#completor')
+      call asyncomplete#register_source({
+            \ 'name': 'buffer',
+            \ 'allowlist': ['*'],
+            \ 'completor': function('asyncomplete#sources#buffer#completor'),
+            \ 'config': { 'max_buffer_size': 5000000, 'min_word_len': 2 },
+            \ 'priority': 1,
+            \ })
+    endif
+  catch
+  endtry
+  try
+    if index(asyncomplete#get_source_names(), 'file') == -1 && exists('*asyncomplete#sources#file#completor')
+      call asyncomplete#register_source({
+            \ 'name': 'file',
+            \ 'allowlist': ['*'],
+            \ 'completor': function('asyncomplete#sources#file#completor'),
+            \ 'priority': 10,
+            \ })
+    endif
+  catch
+  endtry
+endfunction
+augroup VimenhancedAsyncCompleteSetup
+  autocmd!
+  autocmd User asyncomplete_setup call VimenhancedRegisterAsyncSources()
+  autocmd VimEnter * call timer_start(20, {-> VimenhancedRegisterAsyncSources()})
+  autocmd FileType javascript,javascriptreact,typescript,typescriptreact,python,java,html,css,scss,sass,less,json,vue call VimenhancedRegisterAsyncSources()
+augroup END
+
+" VSCode-style snippets (LSP + friendly-snippets), pure Vimscript
+let g:vsnip_filetypes = {}
+let g:vsnip_filetypes.javascriptreact = ['javascript']
+let g:vsnip_filetypes.typescriptreact = ['typescript']
+let g:vsnip_filetypes.scss = ['css']
+let g:vsnip_filetypes.less = ['css']
+
+" Tab / Shift-Tab / Enter (native + asyncomplete + snippet jumps)
+inoremap <expr> <Tab>   pumvisible() ? "\<C-n>" : (exists('*vsnip#jumpable') && vsnip#jumpable(1) ? "\<Plug>(vsnip-jump-next)" : "\<Tab>")
+smap <expr> <Tab>       vsnip#jumpable(1) ? "\<Plug>(vsnip-jump-next)" : "\<Tab>"
+inoremap <expr> <S-Tab> pumvisible() ? "\<C-p>" : (exists('*vsnip#jumpable') && vsnip#jumpable(-1) ? "\<Plug>(vsnip-jump-prev)" : "\<S-Tab>")
+smap <expr> <S-Tab>     vsnip#jumpable(-1) ? "\<Plug>(vsnip-jump-prev)" : "\<S-Tab>"
+inoremap <expr> <C-j>   exists('*vsnip#expandable') && vsnip#expandable() ? "\<Plug>(vsnip-expand)" : "\<C-j>"
+smap <expr> <C-j>       vsnip#expandable() ? "\<Plug>(vsnip-expand)" : "\<C-j>"
 inoremap <expr> <CR>    pumvisible() ? "\<C-y>" : "\<CR>"
 inoremap <expr> <Down>  pumvisible() ? "\<C-n>" : "\<Down>"
 inoremap <expr> <Up>    pumvisible() ? "\<C-p>" : "\<Up>"
-inoremap <C-Space> <C-n>
+if exists('*asyncomplete#force_refresh')
+  inoremap <silent> <C-Space> <Cmd>call asyncomplete#force_refresh()<CR>
+else
+  inoremap <C-Space> <C-n>
+endif
 
 augroup ClosePreview
   autocmd!
@@ -381,6 +666,8 @@ augroup END
 " before first :PlugInstall), so typing quotes/brackets never breaks.
 let g:AutoPairsFlyMode = 0
 let g:AutoPairsShortcutFastWrap = '<C-e>'
+let g:AutoPairsMapBS = 1
+let g:AutoPairsMapCh = 0
 
 if !exists('g:AutoPairsLoaded')
   inoremap <silent> " ""<Left>
@@ -390,3 +677,377 @@ if !exists('g:AutoPairsLoaded')
   inoremap <silent> { {}<Left>
   inoremap <silent> {<CR> {<CR>}<ESC>O
 endif
+
+" --- 9b. Subtle UI motion (native, no plugin) ---
+" Smooth scrolling for Vim 9+ with +smoothscroll; safe fallback otherwise.
+if exists('+smoothscroll')
+  nnoremap <silent> <C-d> <C-d>zz
+  nnoremap <silent> <C-u> <C-u>zz
+  nnoremap <silent> <C-f> <C-f>zz
+  nnoremap <silent> <C-b> <C-b>zz
+endif
+nnoremap <silent> n nzzzv
+nnoremap <silent> N Nzzzv
+" Animated cursorline pulse on mode change (uses timers, Vim 8+/Neovim)
+let s:pulse_timer = -1
+function! VimenhancedPulse() abort
+  if !has('timers') || &buftype ==# 'nofile'
+    return
+  endif
+  if s:pulse_timer != -1
+    silent! call timer_stop(s:pulse_timer)
+  endif
+  let l:base = VimenhancedPalette()
+  let l:pulse_bg = get(l:base, 'st_bg', '#313244')
+  execute 'highlight CursorLine guibg=' . l:pulse_bg
+  let s:pulse_timer = timer_start(90, {-> VimenhancedHighlights()})
+endfunction
+let s:yank_match = -1
+function! VimenhancedYankPulse() abort
+  if !has('timers') || &buftype ==# 'nofile'
+    return
+  endif
+  if !exists('v:event') || get(v:event, 'operator', '') !=# 'y'
+    return
+  endif
+  if s:yank_match != -1
+    silent! call matchdelete(s:yank_match)
+  endif
+  let l:base = VimenhancedPalette()
+  execute 'highlight YankPulse guifg=' . get(l:base,'crust','#11111b') . ' guibg=' . get(l:base,'teal','#94e2d5') . ' gui=bold'
+  let s:yank_match = matchaddpos('YankPulse', [line('.')], 20)
+  call timer_start(120, {-> s:ClearYankPulse()})
+endfunction
+function! s:ClearYankPulse() abort
+  if s:yank_match != -1
+    silent! call matchdelete(s:yank_match)
+    let s:yank_match = -1
+  endif
+endfunction
+augroup VimenhancedPulse
+  autocmd!
+  if exists('##ModeChanged')
+    autocmd ModeChanged *:i,*:v,*:V,*:\x16,*:n call VimenhancedPulse()
+  endif
+  if exists('##TextYankPost')
+    autocmd TextYankPost * silent! call VimenhancedYankPulse()
+  endif
+augroup END
+" Brief search flash / clear
+nnoremap <silent> <leader><space> :nohlsearch<Bar>call VimenhancedPulse()<CR>
+
+" --- 10. Intellisense (vim-lsp + vim-lsp-settings + asyncomplete) ---
+" Servers are installed by install.sh (~/.local/bin + ~/.local/share/vim-lsp-settings/servers).
+" Extra servers on demand: :LspInstallServer <name> (see :VimenhancedServers).
+let g:lsp_diagnostics_enabled = 1
+let g:lsp_diagnostics_echo_cursor = 1
+let g:lsp_diagnostics_signs_enabled = 1
+let g:lsp_diagnostics_signs_error = {'text': '✗'}
+let g:lsp_diagnostics_signs_warning = {'text': '!'}
+let g:lsp_diagnostics_signs_information = {'text': 'i'}
+let g:lsp_diagnostics_signs_hint = {'text': '·'}
+let g:lsp_diagnostics_virtual_text_enabled = 0
+let g:lsp_document_highlight_enabled = 0
+let g:lsp_fold_enabled = 0
+let g:lsp_preview_float = 1
+let g:lsp_insert_text_enabled = 1
+let g:lsp_text_edit_enabled = 1
+let g:lsp_diagnostics_highlights_delay = 120
+let g:lsp_diagnostics_signs_delay = 120
+let g:lsp_diagnostics_virtual_text_delay = 120
+if has('textprop') || has('nvim-0.5')
+  let g:lsp_semantic_enabled = 0
+endif
+
+" Keep intellisense active even for standalone files without package.json
+if !exists('g:lsp_settings')
+  let g:lsp_settings = {}
+endif
+" Speed: disable slow servers for plain HTML/CSS (syntax+omni is instant)
+let g:lsp_settings_filetype_html = []
+let g:lsp_settings_filetype_css = []
+let g:lsp_settings_filetype_scss = []
+let g:lsp_settings_filetype_sass = []
+let g:lsp_settings_filetype_less = []
+if !has_key(g:lsp_settings, 'typescript-language-server')
+  let g:lsp_settings['typescript-language-server'] = {}
+endif
+if !has_key(g:lsp_settings['typescript-language-server'], 'blocklist')
+  let g:lsp_settings['typescript-language-server']['blocklist'] = []
+endif
+" Point typescript-language-server at the user-local TypeScript installed by install.sh
+if !has_key(g:lsp_settings['typescript-language-server'], 'initialization_options')
+  let g:lsp_settings['typescript-language-server']['initialization_options'] = {
+        \ 'tsserver': {'path': expand('~/.local/lib/node_modules/typescript/lib/tsserver.js')},
+        \ 'preferences': {
+        \   'includeInlayParameterNameHints': 'all',
+        \   'includeInlayVariableTypeHints': v:true,
+        \   'includeInlayFunctionParameterTypeHints': v:true,
+        \ },
+        \ }
+endif
+
+" One preferred server per language (no conflicting servers)
+let g:lsp_settings_filetype_javascript       = ['typescript-language-server']
+let g:lsp_settings_filetype_typescript       = ['typescript-language-server']
+let g:lsp_settings_filetype_javascriptreact  = ['typescript-language-server']
+let g:lsp_settings_filetype_typescriptreact  = ['typescript-language-server']
+let g:lsp_settings_filetype_html             = []
+let g:lsp_settings_filetype_css              = []
+let g:lsp_settings_filetype_scss             = []
+let g:lsp_settings_filetype_sass             = []
+let g:lsp_settings_filetype_less             = []
+let g:lsp_settings_filetype_json             = ['json-languageserver']
+let g:lsp_settings_filetype_jsonc            = ['json-languageserver']
+let g:lsp_settings_filetype_python           = ['pyright-langserver']
+let g:lsp_settings_filetype_lua              = ['sumneko-lua-language-server']
+let g:lsp_settings_filetype_java             = ['eclipse-jdt-ls']
+let g:lsp_settings_filetype_vim              = ['vim-language-server']
+
+function! VimenhancedOnLspBuffer() abort
+  setlocal omnifunc=lsp#complete
+  setlocal signcolumn=yes
+  if exists('+tagfunc')
+    setlocal tagfunc=lsp#tagfunc
+  endif
+  nmap <buffer> gd        <plug>(lsp-definition)
+  nmap <buffer> K         <plug>(lsp-hover)
+  nmap <buffer> gr        <plug>(lsp-references)
+  nmap <buffer> gs        <plug>(lsp-document-symbol)
+  nmap <buffer> gS        <plug>(lsp-workspace-symbol)
+  nmap <buffer> <leader>rn <plug>(lsp-rename)
+  nmap <buffer> <leader>ca <plug>(lsp-code-action)
+  nmap <buffer> <leader>lf <plug>(lsp-document-format)
+  nmap <buffer> [g        <plug>(lsp-previous-diagnostic)
+  nmap <buffer> ]g        <plug>(lsp-next-diagnostic)
+endfunction
+
+augroup VimenhancedLsp
+  autocmd!
+  autocmd User lsp_buffer_enabled call VimenhancedOnLspBuffer()
+  " vim-lsp is lazy-loaded: enable + attach the startup file explicitly
+  autocmd VimEnter * if exists('*lsp#enable') | call lsp#enable() | call lsp#activate() | endif
+augroup END
+
+command! VimenhancedServers echo 'Extra servers: :LspInstallServer eclipse-jdt-ls | sumneko-lua-language-server | vim-language-server | tailwindcss-intellisense | bash-language-server'
+
+" --- 11. ESLint + linters + fixers (ALE) ---
+" ALE handles ESLint diagnostics and <leader>f auto-fix; vim-lsp handles
+" gutter signs, completion, hover and navigation (no duplicate signs).
+let g:ale_completion_enabled = 0
+let g:ale_linters_explicit = 1
+let g:ale_linters = {
+      \ 'javascript': ['eslint'],
+      \ 'javascriptreact': ['eslint'],
+      \ 'typescript': ['eslint'],
+      \ 'typescriptreact': ['eslint'],
+      \ }
+let g:ale_fixers = {
+      \ 'javascript': ['prettier', 'eslint'],
+      \ 'javascriptreact': ['prettier', 'eslint'],
+      \ 'typescript': ['eslint'],
+      \ 'typescriptreact': ['eslint'],
+      \ 'html': ['prettier'],
+      \ 'css': ['prettier'],
+      \ 'scss': ['prettier'],
+      \ 'less': ['prettier'],
+      \ 'json': ['prettier'],
+      \ 'jsonc': ['prettier'],
+      \ 'markdown': ['prettier'],
+      \ }
+let g:ale_fix_on_save = 0
+let g:ale_set_signs = 0
+let g:ale_set_highlights = 1
+let g:ale_virtualtext_cursor = 1
+let g:ale_virtualtext_prefix = '  '
+let g:ale_echo_msg_error_str = 'E'
+let g:ale_echo_msg_warning_str = 'W'
+let g:ale_echo_msg_format = '[%linter%] %s [%severity%]'
+let g:ale_lint_on_text_changed = 'normal'
+let g:ale_lint_on_insert_leave = 1
+let g:ale_lint_delay = 250
+" Use project-local ESLint first, then the user-local install from install.sh
+let g:ale_javascript_eslint_executable = get(g:, 'ale_javascript_eslint_executable', expand('~/.local/bin/eslint'))
+let g:ale_javascript_prettier_executable = get(g:, 'ale_javascript_prettier_executable', expand('~/.local/bin/prettier'))
+
+nnoremap <silent> <leader>f :ALEFix<CR>
+nmap <silent> <leader>en <plug>(ale_next_wrap)
+nmap <silent> <leader>ep <plug>(ale_previous_wrap)
+command! EslintFix ALEFix
+
+" --- 12. Integrated terminal (native splits + optional floating) ---
+" Native terminal works in Vim 9+ and Neovim even before :PlugInstall:
+"   :VTerm [cmd] / :VsplitTerminal [cmd]  vertical split terminal
+"   :HTerm [cmd] / :SplitTerminal [cmd]   horizontal split terminal
+"   :Term [cmd]                           terminal in the current window
+"   :TermToggle                           show/hide the last terminal
+"   :TermClose                            kill and delete the last terminal
+" With [cmd], ++shell runs it through the shell (pipes, env vars, etc.).
+let g:vimenhanced_term_buf = -1
+let g:vimenhanced_term_win = -1
+
+function! VimenhancedTerminalSetup() abort
+  setlocal nonumber norelativenumber nocursorline nofoldenable nospell
+  setlocal signcolumn=no
+  let g:vimenhanced_term_buf = bufnr('%')
+  if exists('*win_getid')
+    let g:vimenhanced_term_win = win_getid()
+  endif
+endfunction
+
+function! VimenhancedOpenTerminal(layout, ...) abort
+  if !has('terminal') && !has('nvim')
+    echoerr 'This Vim was built without terminal support'
+    return
+  endif
+  let l:cmd = get(a:000, 0, '')
+  let l:flags = '++curwin ++noclose'
+  if !empty(l:cmd)
+    let l:flags .= ' ++shell'
+  endif
+  if a:layout ==# 'vertical'
+    vertical new
+  elseif a:layout ==# 'horizontal'
+    new
+  endif
+  if empty(l:cmd)
+    execute 'terminal ' . l:flags
+  else
+    execute 'terminal ' . l:flags . ' ' . l:cmd
+  endif
+  silent! file terminal
+  call VimenhancedTerminalSetup()
+  silent! startinsert
+endfunction
+
+function! VimenhancedTermToggle() abort
+  if &buftype ==# 'terminal'
+    close!
+    return
+  endif
+  let l:prev = exists('*win_getid') ? win_getid() : 0
+  if g:vimenhanced_term_win > 0 && exists('*win_gotoid')
+        \ && win_gotoid(g:vimenhanced_term_win) && &buftype ==# 'terminal'
+    " close! hides the window while keeping the job alive
+    close!
+    return
+  endif
+  if l:prev > 0
+    call win_gotoid(l:prev)
+  endif
+  if g:vimenhanced_term_buf > 0 && bufexists(g:vimenhanced_term_buf)
+    execute 'vertical sbuffer ' . g:vimenhanced_term_buf
+    call VimenhancedTerminalSetup()
+    silent! startinsert
+    return
+  endif
+  call VimenhancedOpenTerminal('vertical', '')
+endfunction
+
+function! VimenhancedTermClose() abort
+  let l:buf = &buftype ==# 'terminal' ? bufnr('%') : g:vimenhanced_term_buf
+  if l:buf > 0 && bufexists(l:buf)
+    execute 'bwipeout! ' . l:buf
+  endif
+  let g:vimenhanced_term_buf = -1
+  let g:vimenhanced_term_win = -1
+endfunction
+
+augroup VimenhancedTerminalSetup
+  autocmd!
+  if has('nvim')
+    autocmd TermOpen * call VimenhancedTerminalSetup()
+  else
+    autocmd TerminalOpen,TerminalWinOpen * call VimenhancedTerminalSetup()
+  endif
+  autocmd BufEnter * if &buftype ==# 'terminal' | call VimenhancedTerminalSetup() | endif
+  autocmd BufWipeout * if bufnr('<abuf>') == g:vimenhanced_term_buf
+        \ | let g:vimenhanced_term_buf = -1 | let g:vimenhanced_term_win = -1 | endif
+augroup END
+
+command! -nargs=* -complete=file VTerm          call VimenhancedOpenTerminal('vertical', <q-args>)
+command! -nargs=* -complete=file VsplitTerminal call VimenhancedOpenTerminal('vertical', <q-args>)
+command! -nargs=* -complete=file HTerm          call VimenhancedOpenTerminal('horizontal', <q-args>)
+command! -nargs=* -complete=file SplitTerminal  call VimenhancedOpenTerminal('horizontal', <q-args>)
+command! -nargs=* -complete=file Term           call VimenhancedOpenTerminal('current', <q-args>)
+command! TermToggle call VimenhancedTermToggle()
+command! TermClose  call VimenhancedTermClose()
+
+" Floating terminal (vim-floaterm, lazy-loaded on first use)
+let g:floaterm_wintype   = 'float'
+let g:floaterm_width     = 0.85
+let g:floaterm_height    = 0.80
+let g:floaterm_position  = 'center'
+let g:floaterm_title     = 'vimenhanced terminal ($1/$2)'
+let g:floaterm_autoclose = 'smart'
+let g:floaterm_autoinsert = 'smart'
+let g:floaterm_opener    = 'edit'
+let g:floaterm_borderchars = ['─', '│', '─', '│', '╭', '╮', '╯', '╰']
+
+nnoremap <silent> <leader>T :FloatermToggle<CR>
+tnoremap <silent> <leader>T <C-\><C-n>:FloatermToggle<CR>
+nnoremap <silent> <F7> :FloatermNew<CR>
+tnoremap <silent> <F7> <C-\><C-n>:FloatermNew<CR>
+nnoremap <silent> <F8> :FloatermNext<CR>
+tnoremap <silent> <F8> <C-\><C-n>:FloatermNext<CR>
+nnoremap <silent> <F9> :FloatermPrev<CR>
+tnoremap <silent> <F9> <C-\><C-n>:FloatermPrev<CR>
+nnoremap <silent> <leader>vx :FloatermKill<CR>
+
+" Native terminal mappings (available without any plugin)
+nnoremap <silent> <leader>tt :TermToggle<CR>
+nnoremap <silent> <leader>tc :TermClose<CR>
+nnoremap <silent> <leader>vt :VTerm<CR>
+nnoremap <silent> <leader>vs :VTerm<CR>
+nnoremap <silent> <leader>ht :HTerm<CR>
+nnoremap <silent> <leader>ts :HTerm<CR>
+tnoremap <silent> <Esc> <C-\><C-n>
+tnoremap <silent> <C-q> <C-\><C-n>:close!<CR>
+
+" --- 13. Split / vsplit by command ---
+" :Vsplit [file] / :Split [file]  split current buffer or open [file]
+" :VsplitNew / :SplitNew          split with a new empty buffer
+" Native :split / :vsplit also work (splitright/splitbelow are enabled).
+function! VimenhancedVsplit(...) abort
+  if a:0 > 0 && !empty(a:1)
+    execute 'vsplit ' . a:1
+  else
+    vsplit
+  endif
+endfunction
+
+function! VimenhancedSplit(...) abort
+  if a:0 > 0 && !empty(a:1)
+    execute 'split ' . a:1
+  else
+    split
+  endif
+endfunction
+
+function! VimenhancedVsplitNew() abort
+  vsplit
+  enew
+endfunction
+
+function! VimenhancedSplitNew() abort
+  split
+  enew
+endfunction
+
+command! -nargs=? -complete=file Vsplit     call VimenhancedVsplit(<f-args>)
+command! -nargs=? -complete=file Split      call VimenhancedSplit(<f-args>)
+command! VsplitNew call VimenhancedVsplitNew()
+command! SplitNew  call VimenhancedSplitNew()
+
+nnoremap <silent> <leader>sv :Vsplit<CR>
+nnoremap <silent> <leader>sh :Split<CR>
+nnoremap <silent> <leader>vn :VsplitNew<CR>
+nnoremap <silent> <leader>hn :SplitNew<CR>
+nnoremap <silent> <leader>sc :close<CR>
+nnoremap <silent> <leader>so :only<CR>
+nnoremap <silent> <leader>sw <C-w>w
+nnoremap <silent> <leader>s= <C-w>=
+nnoremap <silent> <leader>s> <C-w>5>
+nnoremap <silent> <leader>s< <C-w>5<
+nnoremap <silent> <leader>s+ <C-w>5+
+nnoremap <silent> <leader>s- <C-w>5-
