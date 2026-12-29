@@ -289,7 +289,6 @@ function! VimenhancedHighlights() abort
   execute 'highlight Search     ctermfg=16 ctermbg=221 guifg=' . l:p.crust . ' guibg=' . l:p.command
   execute 'highlight IncSearch  ctermfg=16 ctermbg=110 guifg=' . l:p.crust . ' guibg=' . l:p.peach . ' gui=bold'
   execute 'highlight BannerVim guifg=' . l:p.normal . ' guibg=NONE ctermfg=110 ctermbg=NONE cterm=bold gui=bold'
-  execute 'highlight BannerSub guifg=' . l:p.fg . ' guibg=NONE ctermfg=255 ctermbg=NONE'
   execute 'highlight BannerDim guifg=' . l:p.other . ' guibg=NONE ctermfg=247 ctermbg=NONE'
   " LSP diagnostics + references
   execute 'highlight lspError   guifg=' . l:p.error   . ' guibg=NONE ctermfg=203'
@@ -492,7 +491,6 @@ function! VimenhancedBanner() abort
         \ '  \ \/ /  | || |  | |',
         \ '   \_/   |___|_|  |_|',
         \ '',
-        \ 'v i m e n h a n c e d',
         \ '100% Vimscript - 13 dark themes - split/vsplit - terminal',
         \ '',
         \ 'Type  :e <file>      to edit a file',
@@ -523,7 +521,6 @@ function! VimenhancedBanner() abort
   syntax clear
   syntax match BannerVim /^[ ]*__.*$/ contains=NONE
   syntax match BannerVim /^[ ]*\\.*|.*$/ contains=NONE
-  syntax match BannerSub /^[ ]*v i m e n h a n c e d$/
   syntax match BannerDim /^[ ]*100%.*$/
   syntax match BannerDim /^[ ]*Type.*$/
   syntax match BannerDim /^[ ]*Press.*$/
