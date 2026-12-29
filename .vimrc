@@ -4,9 +4,9 @@
 "  - Switchable UI color palettes (:Palette, <leader>cp), saved between sessions
 "  - Split / vsplit by command (:Split, :Vsplit, :SplitNew, :VsplitNew)
 "  - Line numbers on every line, no ~ on empty lines
-"  - Fullstack syntax: JS/TS/JSX/TSX/HTML/CSS/SCSS/Java/Python/Lua/Vim
+"  - Fullstack syntax: JS/TS/JSX/TSX/HTML/CSS/Java/Python/Lua/Markdown/Bash/PowerShell/Vim
 "  - Intellisense: vim-lsp + asyncomplete (completion, hover, goto, rename)
-"  - ESLint via ALE (+ auto-fix on demand with <leader>f)
+"  - ESLint/ShellCheck via ALE (+ auto-fix on demand with <leader>f)
 "  - Integrated terminal (:VTerm, :HTerm, :TermToggle) + floating (<leader>T)
 "  - Auto-close "" '' {} [] ()
 " ============================================================
@@ -96,11 +96,12 @@ if filereadable(s:plug_vim)
     " NOTE: use g: vars because Plug evaluates its args in plug.vim's scope.
     let g:vimenhanced_dev_fts = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact',
           \ 'html', 'htmldjango', 'css', 'scss', 'sass', 'less', 'json', 'jsonc',
-          \ 'java', 'python', 'lua', 'vim', 'sh', 'bash', 'yaml', 'xml', 'markdown']
+          \ 'java', 'python', 'lua', 'vim', 'sh', 'bash', 'zsh', 'ps1', 'ps1xml',
+          \ 'yaml', 'toml', 'xml', 'markdown', 'markdown.mdx', 'dockerfile', 'sql']
     let g:vimenhanced_lsp_fts = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact',
           \ 'html', 'css', 'scss', 'sass', 'less', 'json', 'jsonc',
-          \ 'java', 'python', 'lua', 'vim']
-    let g:vimenhanced_lint_fts = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact']
+          \ 'java', 'python', 'lua', 'vim', 'sh', 'bash', 'markdown', 'ps1']
+    let g:vimenhanced_lint_fts = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact', 'sh', 'bash']
 
     call plug#begin(s:plug_dir)
     " Dark-only themes (Catppuccin Mocha is the default)
@@ -123,6 +124,8 @@ if filereadable(s:plug_vim)
     Plug 'hail2u/vim-css3-syntax', { 'for': ['css', 'scss', 'sass', 'less'] }
     Plug 'ap/vim-css-color', { 'for': ['css', 'scss', 'sass', 'less', 'html', 'javascript', 'javascriptreact', 'typescript', 'typescriptreact'] }
     Plug 'vim-python/python-syntax', { 'for': ['python'] }
+    Plug 'PProvost/vim-ps1', { 'for': ['ps1', 'ps1xml'] }
+    Plug 'preservim/vim-markdown', { 'for': ['markdown', 'markdown.mdx'] }
     Plug 'mattn/emmet-vim', { 'for': ['html', 'css', 'scss', 'sass', 'less', 'javascriptreact', 'typescriptreact'] }
     " Fast code suggestions: LSP + async completion + snippets + file paths
     Plug 'prabirshrestha/asyncomplete.vim'
@@ -513,7 +516,7 @@ endif
 augroup FiletypeOmni
   autocmd!
   autocmd FileType python     setlocal omnifunc=python3complete#Complete
-  autocmd FileType javascript,typescript,css,html,json setlocal omnifunc=syntaxcomplete#Complete
+  autocmd FileType javascript,typescript,javascriptreact,typescriptreact,css,scss,sass,less,html,json,jsonc,markdown,sh,bash,zsh setlocal omnifunc=syntaxcomplete#Complete
   autocmd FileType vim        setlocal omnifunc=vimcomplete#Complete
   autocmd FileType c,cpp      setlocal omnifunc=ccomplete#Complete
   autocmd FileType xml        setlocal omnifunc=xmlcomplete#Complete
@@ -561,7 +564,7 @@ augroup VimenhancedAsyncCompleteSetup
   autocmd!
   autocmd User asyncomplete_setup call VimenhancedRegisterAsyncSources()
   autocmd VimEnter * call timer_start(20, {-> VimenhancedRegisterAsyncSources()})
-  autocmd FileType javascript,javascriptreact,typescript,typescriptreact,python,java,html,css,scss,sass,less,json,vue call VimenhancedRegisterAsyncSources()
+  autocmd FileType javascript,javascriptreact,typescript,typescriptreact,python,java,html,css,scss,sass,less,json,jsonc,vue,markdown,sh,bash,zsh,ps1,lua,yaml,toml,sql call VimenhancedRegisterAsyncSources()
 augroup END
 
 " VSCode-style snippets (LSP + friendly-snippets), pure Vimscript
@@ -735,6 +738,10 @@ let g:lsp_settings_filetype_python           = ['pyright-langserver']
 let g:lsp_settings_filetype_lua              = ['sumneko-lua-language-server']
 let g:lsp_settings_filetype_java             = ['eclipse-jdt-ls']
 let g:lsp_settings_filetype_vim              = ['vim-language-server']
+let g:lsp_settings_filetype_sh               = ['bash-language-server']
+let g:lsp_settings_filetype_bash             = ['bash-language-server']
+let g:lsp_settings_filetype_markdown         = ['marksman']
+let g:lsp_settings_filetype_ps1              = ['powershell-languageserver']
 
 function! VimenhancedOnLspBuffer() abort
   setlocal omnifunc=lsp#complete
@@ -773,6 +780,8 @@ let g:ale_linters = {
       \ 'javascriptreact': ['eslint'],
       \ 'typescript': ['eslint'],
       \ 'typescriptreact': ['eslint'],
+      \ 'sh': ['shellcheck'],
+      \ 'bash': ['shellcheck'],
       \ }
 let g:ale_fixers = {
       \ 'javascript': ['prettier', 'eslint'],

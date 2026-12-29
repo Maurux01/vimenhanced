@@ -229,16 +229,16 @@ if [[ "$NO_SERVERS" == "0" ]]; then
     step "Installing LSP servers + ESLint/Prettier into $HOME/.local"
     npm install -g --prefix "$HOME/.local" \
       typescript typescript-language-server vscode-langservers-extracted \
-      pyright eslint prettier vim-language-server \
+      pyright eslint prettier vim-language-server bash-language-server \
       || warn "npm install failed; check your Node version (>= 20 recommended)"
   else
     warn "npm not found: install Node.js/npm to enable JS/TS/HTML/CSS/Python/Vim intellisense"
   fi
 
   if have curl && (have unzip || have tar); then
-    step "Installing Lua and Java language servers (vim-lsp-settings)"
+    step "Installing extra language servers (vim-lsp-settings)"
     SERVERS_DIR="$HOME/.local/share/vim-lsp-settings/servers"
-    for srv in sumneko-lua-language-server eclipse-jdt-ls; do
+    for srv in sumneko-lua-language-server eclipse-jdt-ls marksman; do
       target="$SERVERS_DIR/$srv"
       if [[ -x "$target/$srv" ]]; then
         info "$srv already installed."

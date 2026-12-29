@@ -11,7 +11,7 @@ Arch screenshot
 
 - **Fast & native feel**: `lazyredraw`, `ttyfast`, tuned `updatetime`/`synmaxcol`, delayed diagnostics, and lazy-loaded heavy plugins.
 - **Catppuccin by default** (Mocha) + 13 dark themes and switchable UI palettes.
-- **Fullstack editing**: JavaScript, TypeScript/TSX, HTML, CSS/SCSS, Java, Python, Lua, Vimscript (syntax + sensible indent).
+- **Fullstack editing**: JavaScript, TypeScript/TSX, HTML, CSS/SCSS, Java, Python, Lua, Markdown, Bash/sh, PowerShell, Vimscript (syntax + sensible indent + completion).
 - **Intellisense**: `vim-lsp` + `asyncomplete` + buffer/file/snippet completions (goto/hover/rename/diagnostics when a server is available).
 - **ESLint/Prettier**: ALE diagnostics/fixers (`<leader>f`).
 - **Split/vsplit by command & keymap**: `:Split` / `:Vsplit` (and empty variants) + keyboard shortcuts.
@@ -139,7 +139,11 @@ Auto-close: type `" ' ( [ {` and the pair closes automatically (`{<CR>` expands 
 - **HTML/CSS/SCSS**: syntax + Emmet + omni completion (fast, no heavy LSP by default).
 - **Python**: syntax + `pyright-langserver`.
 - **Java**: syntax + `eclipse-jdt-ls` (requires JRE; installer tries to install it).
-- **Lua/Vim**: `sumneko-lua-language-server` / `vim-language-server`.
+- **Lua**: `sumneko-lua-language-server`.
+- **Markdown**: syntax (`vim-markdown`) + `marksman` LSP (when installed).
+- **Bash/sh**: `bash-language-server` + `shellcheck` lint (when installed).
+- **PowerShell**: syntax (`vim-ps1`); LSP via `:LspInstallServer powershell-languageserver` if you use PowerShell.
+- **Vimscript**: `vim-language-server`.
 
 ## Troubleshooting
 
