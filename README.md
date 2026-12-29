@@ -1,6 +1,6 @@
 # vimenhanced
 
-Pretty Vim config in **100% Vimscript (Vim 9+ / Neovim)**: Catppuccin by default, 13 dark themes, fast startup, LSP intellisense, ESLint/Prettier fixes, split/vsplit commands, integrated terminal, line numbers, no `~` noise, and a VIM ASCII banner.
+Pretty Vim config in **100% Vimscript (Vim 9+ / Neovim)**: Catppuccin by default, 13 dark themes, fast startup, LSP intellisense, ESLint/Prettier fixes, split/vsplit commands, integrated terminal, line numbers, and no `~` noise.
 
 Debian screenshot
 <img width="1875" height="973" alt="imagen" src="https://github.com/user-attachments/assets/de902e43-36de-408c-b14a-631bba744070" />
@@ -127,7 +127,6 @@ Themes: `catppuccin_mocha` (default), `catppuccin_macchiato`, `catppuccin_frappe
 
 | Key / Command | Action |
 | --- | --- |
-| `<leader>st` / `:Banner` | Open VIM banner |
 | `<leader><space>` | Clear search highlight + pulse |
 | `n` / `N` | Search next/prev and center |
 | `<C-d>/<C-u>/<C-f>/<C-b>` | Smooth-ish scroll + center (when supported) |
