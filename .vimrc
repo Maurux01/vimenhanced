@@ -100,7 +100,7 @@ if filereadable(s:plug_vim)
           \ 'yaml', 'toml', 'xml', 'markdown', 'markdown.mdx', 'dockerfile', 'sql']
     let g:vimenhanced_lsp_fts = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact',
           \ 'html', 'css', 'scss', 'sass', 'less', 'json', 'jsonc',
-          \ 'java', 'python', 'lua', 'vim', 'sh', 'bash', 'markdown', 'ps1']
+          \ 'java', 'python', 'lua', 'vim', 'sh', 'bash', 'markdown', 'ps1', 'sql', 'mysql']
     let g:vimenhanced_lint_fts = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact', 'sh', 'bash']
 
     call plug#begin(s:plug_dir)
@@ -564,7 +564,7 @@ augroup VimenhancedAsyncCompleteSetup
   autocmd!
   autocmd User asyncomplete_setup call VimenhancedRegisterAsyncSources()
   autocmd VimEnter * call timer_start(20, {-> VimenhancedRegisterAsyncSources()})
-  autocmd FileType javascript,javascriptreact,typescript,typescriptreact,python,java,html,css,scss,sass,less,json,jsonc,vue,markdown,sh,bash,zsh,ps1,lua,yaml,toml,sql call VimenhancedRegisterAsyncSources()
+  autocmd FileType javascript,javascriptreact,typescript,typescriptreact,python,java,html,css,scss,sass,less,json,jsonc,vue,markdown,sh,bash,zsh,ps1,lua,yaml,toml,sql,mysql call VimenhancedRegisterAsyncSources()
 augroup END
 
 " VSCode-style snippets (LSP + friendly-snippets), pure Vimscript
@@ -742,6 +742,8 @@ let g:lsp_settings_filetype_sh               = ['bash-language-server']
 let g:lsp_settings_filetype_bash             = ['bash-language-server']
 let g:lsp_settings_filetype_markdown         = ['marksman']
 let g:lsp_settings_filetype_ps1              = ['powershell-languageserver']
+let g:lsp_settings_filetype_sql              = ['sql-language-server']
+let g:lsp_settings_filetype_mysql            = ['sql-language-server']
 
 function! VimenhancedOnLspBuffer() abort
   setlocal omnifunc=lsp#complete

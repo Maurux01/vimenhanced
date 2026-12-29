@@ -106,7 +106,7 @@ if [[ "$KEEP_SERVERS" == "0" ]]; then
 
   if have npm && [[ -d "$HOME/.local/lib/node_modules" ]]; then
     for pkg in typescript typescript-language-server vscode-langservers-extracted \
-               pyright eslint prettier vim-language-server bash-language-server; do
+               pyright eslint prettier vim-language-server bash-language-server sql-language-server; do
       if [[ -d "$HOME/.local/lib/node_modules/$pkg" ]]; then
         info "Uninstalling npm package $pkg"
         if [[ "$DRY_RUN" == "1" ]]; then

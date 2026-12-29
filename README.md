@@ -143,6 +143,7 @@ Auto-close: type `" ' ( [ {` and the pair closes automatically (`{<CR>` expands 
 - **Markdown**: syntax (`vim-markdown`) + `marksman` LSP (when installed).
 - **Bash/sh**: `bash-language-server` + `shellcheck` lint (when installed).
 - **PowerShell**: syntax (`vim-ps1`); LSP via `:LspInstallServer powershell-languageserver` if you use PowerShell.
+- **SQL**: `sql-language-server` (autocomplete/formatting basics when installed).
 - **Vimscript**: `vim-language-server`.
 
 ## Troubleshooting

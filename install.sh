@@ -229,7 +229,7 @@ if [[ "$NO_SERVERS" == "0" ]]; then
     step "Installing LSP servers + ESLint/Prettier into $HOME/.local"
     npm install -g --prefix "$HOME/.local" \
       typescript typescript-language-server vscode-langservers-extracted \
-      pyright eslint prettier vim-language-server bash-language-server \
+      pyright eslint prettier vim-language-server bash-language-server sql-language-server \
       || warn "npm install failed; check your Node version (>= 20 recommended)"
   else
     warn "npm not found: install Node.js/npm to enable JS/TS/HTML/CSS/Python/Vim intellisense"
