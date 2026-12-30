@@ -627,7 +627,9 @@ endif
 
 " Native project navigation (works without plugins; fzf.vim enhances when installed)
 nnoremap <leader>p :find<Space>
-nnoremap <leader>b :ls<CR>:b<Space>
+nnoremap <leader>bb :ls<CR>:b<Space>
+nnoremap <leader>bs :ls<CR>:sb<Space>
+nnoremap <leader>bv :ls<CR>:vert sb<Space>
 nnoremap <leader>g :silent grep!<Space>
 nnoremap <silent> <leader>co :copen<CR>
 nnoremap <silent> <leader>cc :cclose<CR>
