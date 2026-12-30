@@ -260,6 +260,30 @@ function! VimenhancedPaletteNames() abort
   return sort(keys(extend(copy(s:palettes), g:vimenhanced_palettes)))
 endfunction
 
+function! VimenhancedInKitty() abort
+  return !empty($KITTY_WINDOW_ID) || $TERM =~? 'kitty'
+endfunction
+
+function! VimenhancedKittyTransparent() abort
+  if !VimenhancedInKitty()
+    return 0
+  endif
+  let l:conf = expand('~/.config/kitty/kitty.conf')
+  if !filereadable(l:conf)
+    return 0
+  endif
+  for l:line in readfile(l:conf)
+    if l:line =~# '^\s*#'
+      continue
+    endif
+    let l:m = matchlist(l:line, '^\s*background_opacity\s\+\([0-9.]\+\)')
+    if !empty(l:m)
+      return str2float(l:m[1]) < 0.999 ? 1 : 0
+    endif
+  endfor
+  return 0
+endfunction
+
 let s:saved_state = VimenhancedLoadThemeState()
 let g:vimenhanced_theme = get(g:, 'vimenhanced_theme', s:saved_state.theme)
 if empty(g:vimenhanced_theme) || index(s:themes, g:vimenhanced_theme) < 0
@@ -269,7 +293,12 @@ let g:vimenhanced_palette = get(g:, 'vimenhanced_palette', s:saved_state.palette
 if empty(g:vimenhanced_palette)
   let g:vimenhanced_palette = g:vimenhanced_theme
 endif
-let g:vimenhanced_transparent = get(g:, 'vimenhanced_transparent', s:saved_state.transparent ==# '1' ? 1 : 0)
+" Auto-detect transparency in kitty; otherwise keep saved/manual preference.
+if VimenhancedInKitty()
+  let g:vimenhanced_transparent = VimenhancedKittyTransparent()
+else
+  let g:vimenhanced_transparent = get(g:, 'vimenhanced_transparent', s:saved_state.transparent ==# '1' ? 1 : 0)
+endif
 
 " Resolve active palette: theme base + optional independent accent override.
 function! VimenhancedPalette() abort
@@ -294,6 +323,14 @@ function! VimenhancedHighlights() abort
   execute 'highlight PmenuSel   ctermfg=16  ctermbg=110 cterm=bold guifg=' . l:p.crust . ' guibg=' . l:p.normal . ' gui=bold'
   execute 'highlight PmenuSbar  ctermbg=238 guibg=' . l:p.st_nc
   execute 'highlight PmenuThumb ctermbg=110 guibg=' . l:p.normal
+  " Completion info popup (snippet/LSP docs) — distinct from Pmenu for readability
+  execute 'highlight InfoPopup  ctermfg=255 ctermbg=236 guifg=' . l:p.fg . ' guibg=' . l:p.crust
+  execute 'highlight PmenuKind  ctermfg=110 ctermbg=237 guifg=' . l:p.teal . ' guibg=' . l:p.pmenu_bg
+  execute 'highlight PmenuKindSel ctermfg=16 ctermbg=110 cterm=bold guifg=' . l:p.crust . ' guibg=' . l:p.normal . ' gui=bold'
+  execute 'highlight PmenuExtra ctermfg=247 ctermbg=237 guifg=' . l:p.other . ' guibg=' . l:p.pmenu_bg
+  execute 'highlight PmenuExtraSel ctermfg=16 ctermbg=110 guifg=' . l:p.st_nc . ' guibg=' . l:p.normal
+  execute 'highlight PmenuMatch ctermfg=221 ctermbg=237 cterm=bold guifg=' . l:p.peach . ' guibg=' . l:p.pmenu_bg . ' gui=bold'
+  execute 'highlight PmenuMatchSel ctermfg=221 ctermbg=110 cterm=bold guifg=' . l:p.command . ' guibg=' . l:p.normal . ' gui=bold'
   execute 'highlight CursorLineNr ctermfg=110 cterm=bold guifg=' . l:p.normal . ' gui=bold'
   execute 'highlight MatchParen cterm=bold gui=bold guifg=' . l:p.command . ' guibg=' . l:p.st_bg
   execute 'highlight ModeNormal  ctermfg=16 ctermbg=110 cterm=bold guifg=' . l:p.crust . ' guibg=' . l:p.normal . ' gui=bold'
@@ -333,6 +370,8 @@ function! VimenhancedHighlights() abort
   execute 'highlight Floaterm       guifg=' . l:p.fg    . ' guibg=' . l:p.crust . ' ctermfg=255 ctermbg=234'
   execute 'highlight FloatermBorder guifg=' . l:p.border . ' guibg=' . l:p.crust . ' ctermfg=247 ctermbg=234'
   execute 'highlight FloatermTitle  guifg=' . l:p.teal  . ' guibg=' . l:p.crust . ' ctermfg=150 ctermbg=234 gui=bold'
+  " Native :terminal window
+  silent! execute 'highlight Terminal guifg=' . l:p.fg . ' guibg=' . l:p.crust . ' ctermfg=255 ctermbg=234'
   if has('nvim')
     execute 'highlight NormalFloat guifg=' . l:p.fg . ' guibg=' . l:p.crust
     execute 'highlight FloatBorder guifg=' . l:p.border . ' guibg=' . l:p.crust
@@ -345,7 +384,7 @@ function! VimenhancedApplyTransparency() abort
     return
   endif
   " Keep syntax/colors but remove backgrounds so terminal transparency shows through
-  for l:grp in ['Normal', 'NormalNC', 'NormalFloat', 'SignColumn', 'LineNr', 'Folded', 'NonText', 'EndOfBuffer', 'MsgArea', 'VertSplit', 'WinSeparator', 'StatusLine', 'StatusLineNC', 'StatusLineTerm', 'StatusLineTermNC']
+  for l:grp in ['Normal', 'NormalNC', 'NormalFloat', 'SignColumn', 'LineNr', 'Folded', 'NonText', 'EndOfBuffer', 'MsgArea', 'VertSplit', 'WinSeparator', 'StatusLine', 'StatusLineNC', 'StatusLineTerm', 'StatusLineTermNC', 'Terminal']
     silent! execute 'highlight ' . l:grp . ' ctermbg=NONE guibg=NONE'
   endfor
   " Keep cursorline readable (subtle) but transparent
@@ -565,7 +604,8 @@ set complete=.,w,b,u,t
 set completeopt=menu,menuone,noinsert,noselect,popup
 set pumheight=10
 if exists('+completepopup')
-  set completepopup=border:off,highlight:Pmenu
+  " Info popup for snippet/LSP item docs: aligned to menu, bounded size, themed.
+  set completepopup=align:menu,border:on,highlight:InfoPopup,width:60,height:12
 endif
 if exists('+pumborder')
   set pumborder=rounded
@@ -998,6 +1038,12 @@ let g:vimenhanced_term_win = -1
 function! VimenhancedTerminalSetup() abort
   setlocal nonumber norelativenumber nocursorline nofoldenable nospell
   setlocal signcolumn=no
+  " In terminal-normal mode, q closes/hides the terminal (avoid accidental macro recording)
+  if &filetype ==# 'floaterm'
+    nnoremap <silent><buffer> q :FloatermHide<CR>
+  else
+    nnoremap <silent><buffer> q :TermToggle<CR>
+  endif
   let g:vimenhanced_term_buf = bufnr('%')
   if exists('*win_getid')
     let g:vimenhanced_term_win = win_getid()
@@ -1010,9 +1056,13 @@ function! VimenhancedOpenTerminal(layout, ...) abort
     return
   endif
   let l:cmd = get(a:000, 0, '')
-  let l:flags = '++curwin ++noclose'
+  let l:flags = '++curwin'
   if !empty(l:cmd)
-    let l:flags .= ' ++shell'
+    " Keep command output visible after the process exits; run via shell.
+    let l:flags .= ' ++noclose ++shell'
+  elseif a:layout !=# 'current'
+    " Interactive split terminal: close window automatically when shell exits.
+    let l:flags .= ' ++close'
   endif
   if a:layout ==# 'vertical'
     vertical botright new
@@ -1027,6 +1077,7 @@ function! VimenhancedOpenTerminal(layout, ...) abort
   if a:layout ==# 'horizontal'
     resize 15
   endif
+  let b:vimenhanced_term_cmd = !empty(l:cmd)
   silent! file terminal
   call VimenhancedTerminalSetup()
   silent! startinsert
@@ -1035,7 +1086,15 @@ endfunction
 function! VimenhancedTermToggle(...) abort
   let l:layout = get(a:000, 0, 'horizontal')
   if &buftype ==# 'terminal'
-    close!
+    if winnr('$') > 1
+      close!
+    else
+      " Avoid E444 when terminal is the only window: leave buffer running, switch away
+      silent! bprevious
+      if &buftype ==# 'terminal'
+        enew
+      endif
+    endif
     return
   endif
   let l:prev = exists('*win_getid') ? win_getid() : 0
@@ -1049,17 +1108,45 @@ function! VimenhancedTermToggle(...) abort
     call win_gotoid(l:prev)
   endif
   if g:vimenhanced_term_buf > 0 && bufexists(g:vimenhanced_term_buf)
-    if l:layout ==# 'vertical'
-      execute 'vertical sbuffer ' . g:vimenhanced_term_buf
+    if !VimenhancedTermAlive(g:vimenhanced_term_buf)
+      silent! execute 'bwipeout! ' . g:vimenhanced_term_buf
+      let g:vimenhanced_term_buf = -1
+      let g:vimenhanced_term_win = -1
     else
-      execute 'botright sbuffer ' . g:vimenhanced_term_buf
-      resize 15
+      if l:layout ==# 'vertical'
+        execute 'vertical sbuffer ' . g:vimenhanced_term_buf
+      else
+        execute 'botright sbuffer ' . g:vimenhanced_term_buf
+        resize 15
+      endif
+      call VimenhancedTerminalSetup()
+      silent! startinsert
+      return
     endif
-    call VimenhancedTerminalSetup()
-    silent! startinsert
-    return
   endif
   call VimenhancedOpenTerminal(l:layout, '')
+endfunction
+
+function! VimenhancedTermAlive(buf) abort
+  if a:buf <= 0 || !bufexists(a:buf)
+    return 0
+  endif
+  if has('nvim')
+    let l:chan = getbufvar(a:buf, '&channel', 0)
+    if l:chan > 0
+      try
+        let l:info = nvim_get_chan_info(l:chan)
+        return !empty(l:info)
+      catch
+        return 0
+      endtry
+    endif
+    return 0
+  endif
+  if exists('*term_getstatus')
+    return term_getstatus(a:buf) ==# 'running'
+  endif
+  return 1
 endfunction
 
 function! VimenhancedTermClose() abort
@@ -1075,6 +1162,8 @@ augroup VimenhancedTerminalSetup
   autocmd!
   if has('nvim')
     autocmd TermOpen * call VimenhancedTerminalSetup()
+    " Auto-close interactive (no-cmd) terminal windows when the shell exits.
+    autocmd TermClose * if !get(b:, 'vimenhanced_term_cmd', 0) && winnr('$') > 1 | call timer_start(10, {-> execute('silent! close')}) | endif
   else
     autocmd TerminalOpen,TerminalWinOpen * call VimenhancedTerminalSetup()
   endif
@@ -1210,7 +1299,7 @@ nnoremap <silent> <leader>vs :VTerm<CR>
 nnoremap <silent> <leader>ht :HTerm<CR>
 nnoremap <silent> <leader>ts :HTerm<CR>
 tnoremap <silent> <Esc> <C-\><C-n>
-tnoremap <silent> <C-q> <C-\><C-n>:close!<CR>
+tnoremap <silent> <C-q> <C-\><C-n>:TermToggle<CR>
 
 " --- 13. Split / vsplit by command ---
 " Fast split navigation (normal + terminal)
