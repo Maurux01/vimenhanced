@@ -17,6 +17,7 @@ Arch screenshot
 - **Catppuccin UI, consistent:** statusline, splits, popups, search, diagnostics and terminal follow the active Catppuccin palette.
 - **Real coding workflow:** file tree, split/vsplit navigation, terminal toggle, run current file, project grep/find, sessions.
 - **Smart completion:** LSP + async completion + buffer/file/snippets.
+- **Which-key menu:** press `Space` to see available leader shortcuts.
 - **Fast by default:** lazy-loaded plugins, tuned redraw/syntax limits, lightweight diagnostics.
 
 ## Quick install
@@ -38,8 +39,9 @@ Local clone:
 ## Quick start (inside Vim)
 
 ```text
-Space E      file tree          Space sv/sh    split / vsplit
-Space tt     terminal toggle    Ctrl-h/j/k/l   move between splits
+Space        which-key menu     Space E        file tree
+Space tt     terminal toggle    Space sv/sh    split / vsplit
+Ctrl-h/j/k/l move splits        Alt-h/j/k/l    resize splits
 Space f      format/fix         Space R        run current file
 Space p      find file          Space g        grep project (rg)
 Space th     change theme       Space ss/sl    save/load session

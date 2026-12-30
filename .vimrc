@@ -14,6 +14,13 @@
 " --- Basics ---
 let mapleader = "\<Space>"
 let maplocalleader = "\<Space>"
+
+" Which-key (leader menu)
+nnoremap <silent> <leader>      :<C-u>WhichKey '<Space>'<CR>
+vnoremap <silent> <leader>      :<C-u>WhichKeyVisual '<Space>'<CR>
+let g:which_key_use_floating_win = 0
+let g:which_key_disable_default_offset = 1
+let g:which_key_centered = 0
 set nocompatible
 syntax on
 filetype plugin indent on
@@ -153,6 +160,8 @@ if filereadable(s:plug_vim)
     Plug 'junegunn/fzf.vim', { 'on': ['Files', 'GFiles', 'Buffers', 'Rg', 'Lines', 'History'] }
     " File tree (lazy)
     Plug 'preservim/nerdtree', { 'on': ['NERDTreeToggle', 'NERDTreeFind', 'NERDTreeFocus'] }
+    " Which-key style leader menu (Vimscript)
+    Plug 'liuchengxu/vim-which-key', { 'on': ['WhichKey', 'WhichKey!'] }
     call plug#end()
   catch
     " plug.vim unreadable in this session (e.g. -u NONE): skip plugins
