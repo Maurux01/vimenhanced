@@ -13,12 +13,16 @@ RAW_BASE="https://raw.githubusercontent.com/Maurux01/vimenhanced/main"
 ONLY_CONFIG=0
 NO_SERVERS=0
 NO_SYSTEM=0
+PROFILE="all" # all | front | back
 
 usage() {
   cat <<'EOF'
 Usage: install.sh [options]
 
 Options:
+  --all           Install front + back toolchain (default)
+  --front         Install frontend toolchain (JS/TS/HTML/CSS/JSON/Markdown)
+  --back          Install backend toolchain (Python/Java/Lua/Bash/SQL/PowerShell/Markdown)
   --only-config   Only copy .vimrc (skip system packages, plugins and LSP servers)
   --no-servers    Skip LSP servers / ESLint / Prettier installation
   --no-system     Skip system package installation
@@ -29,6 +33,9 @@ EOF
 
 for arg in "$@"; do
   case "$arg" in
+    --all)         PROFILE="all" ;;
+    --front)       PROFILE="front" ;;
+    --back)        PROFILE="back" ;;
     --only-config) ONLY_CONFIG=1 ;;
     --no-servers)  NO_SERVERS=1 ;;
     --no-system)   NO_SYSTEM=1 ;;
@@ -225,20 +232,35 @@ fi
 # 6. LSP servers + ESLint/Prettier (user-local, no sudo/npm root)
 # ----------------------------------------------------------
 if [[ "$NO_SERVERS" == "0" ]]; then
-  if have npm; then
-    step "Installing LSP servers + ESLint/Prettier into $HOME/.local"
-    npm install -g --prefix "$HOME/.local" \
-      typescript typescript-language-server vscode-langservers-extracted \
-      pyright eslint prettier vim-language-server bash-language-server sql-language-server \
+  NPM_PKGS=()
+  SETTINGS_SERVERS=()
+  case "$PROFILE" in
+    front)
+      NPM_PKGS=(typescript typescript-language-server vscode-langservers-extracted eslint prettier vim-language-server)
+      SETTINGS_SERVERS=(marksman)
+      ;;
+    back)
+      NPM_PKGS=(pyright vim-language-server bash-language-server sql-language-server)
+      SETTINGS_SERVERS=(sumneko-lua-language-server eclipse-jdt-ls marksman)
+      ;;
+    all)
+      NPM_PKGS=(typescript typescript-language-server vscode-langservers-extracted pyright eslint prettier vim-language-server bash-language-server sql-language-server)
+      SETTINGS_SERVERS=(sumneko-lua-language-server eclipse-jdt-ls marksman)
+      ;;
+  esac
+
+  if have npm && [[ ${#NPM_PKGS[@]} -gt 0 ]]; then
+    step "Installing LSP servers + tools into $HOME/.local (profile: $PROFILE)"
+    npm install -g --prefix "$HOME/.local" "${NPM_PKGS[@]}" \
       || warn "npm install failed; check your Node version (>= 20 recommended)"
   else
-    warn "npm not found: install Node.js/npm to enable JS/TS/HTML/CSS/Python/Vim intellisense"
+    warn "npm not found: install Node.js/npm to enable LSP/completion tools"
   fi
 
-  if have curl && (have unzip || have tar); then
+  if have curl && (have unzip || have tar) && [[ ${#SETTINGS_SERVERS[@]} -gt 0 ]]; then
     step "Installing extra language servers (vim-lsp-settings)"
     SERVERS_DIR="$HOME/.local/share/vim-lsp-settings/servers"
-    for srv in sumneko-lua-language-server eclipse-jdt-ls marksman; do
+    for srv in "${SETTINGS_SERVERS[@]}"; do
       target="$SERVERS_DIR/$srv"
       if [[ -x "$target/$srv" ]]; then
         info "$srv already installed."
@@ -253,10 +275,17 @@ if [[ "$NO_SERVERS" == "0" ]]; then
       fi
     done
   fi
+
+  if ! have rg; then
+    warn "ripgrep (rg) not found: install it for fast project grep (Space g)."
+  fi
+  if ! have fzf; then
+    info "Optional: install fzf for fuzzy finding."
+  fi
 fi
 
 echo ""
-echo "Done! Open Vim and run :PlugStatus and :LspStatus to check installation."
+echo "Done! (profile: $PROFILE) Open Vim and run :PlugStatus and :LspStatus to check installation."
 echo "Default theme: Catppuccin Mocha (<leader>th to cycle, :ThemeHelp to list 13 dark themes)."
 echo "Split/vsplit:  <leader>sh / <leader>sv    Terminal: <leader>T / <leader>vs"
 echo "ESLint fix:    <leader>f                  LSP: gd (definition), K (hover), <leader>rn (rename)"

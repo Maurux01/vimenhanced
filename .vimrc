@@ -2,7 +2,7 @@
 "  vimenhanced - 100% Vimscript (no Lua required, Vim 9+ / Neovim)
 "  - Catppuccin Mocha by default + 13 dark themes (<leader>th)
 "  - Switchable UI color palettes (:Palette, <leader>cp), saved between sessions
-"  - Split / vsplit by command (:Split, :Vsplit, :SplitNew, :VsplitNew)
+"  - Split / vsplit by command (:Split, :Vsplit) + Ctrl-h/j/k/l navigation
 "  - Line numbers on every line, no ~ on empty lines
 "  - Fullstack syntax: JS/TS/JSX/TSX/HTML/CSS/Java/Python/Lua/Markdown/Bash/PowerShell/Vim
 "  - Intellisense: vim-lsp + asyncomplete (completion, hover, goto, rename)
@@ -28,6 +28,11 @@ set ttimeoutlen=30
 " New splits open to the right / below (intuitive for code + terminal)
 set splitright
 set splitbelow
+set equalalways
+set winminwidth=5
+set winwidth=30
+set winminheight=1
+set switchbuf=useopen,usetab
 " Speed: skip redraws in macros/scripts and don't highlight huge minified lines
 set lazyredraw
 set ttyfast
@@ -120,6 +125,7 @@ if filereadable(s:plug_vim)
     " Fullstack syntax + color highlighting, loaded only for dev filetypes
     Plug 'pangloss/vim-javascript', { 'for': ['javascript', 'javascriptreact', 'typescript', 'typescriptreact'] }
     Plug 'HerringtonDarkholme/yats.vim', { 'for': ['typescript', 'typescriptreact'] }
+    Plug 'maxmellon/vim-jsx-pretty', { 'for': ['javascriptreact', 'typescriptreact'] }
     Plug 'othree/html5.vim', { 'for': ['html', 'htmldjango'] }
     Plug 'hail2u/vim-css3-syntax', { 'for': ['css', 'scss', 'sass', 'less'] }
     Plug 'ap/vim-css-color', { 'for': ['css', 'scss', 'sass', 'less', 'html', 'javascript', 'javascriptreact', 'typescript', 'typescriptreact'] }
@@ -141,6 +147,12 @@ if filereadable(s:plug_vim)
     Plug 'dense-analysis/ale', { 'for': g:vimenhanced_lint_fts }
     " Floating terminal, loaded on first use
     Plug 'voldikss/vim-floaterm', { 'on': ['FloatermNew', 'FloatermToggle', 'FloatermShow', 'FloatermHide', 'FloatermKill', 'FloatermSend'] }
+    " Git + fuzzy finder (optional, lazy)
+    Plug 'tpope/vim-fugitive', { 'on': ['Git', 'G', 'Gstatus', 'Gblame', 'Gdiffsplit', 'Gvdiffsplit', 'Glog'] }
+    Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
+    Plug 'junegunn/fzf.vim', { 'on': ['Files', 'GFiles', 'Buffers', 'Rg', 'Lines', 'History'] }
+    " File tree (lazy)
+    Plug 'preservim/nerdtree', { 'on': ['NERDTreeToggle', 'NERDTreeFind', 'NERDTreeFocus'] }
     call plug#end()
   catch
     " plug.vim unreadable in this session (e.g. -u NONE): skip plugins
@@ -496,6 +508,13 @@ let g:user_emmet_settings = {
       \ 'typescript.tsx': {'extends': 'jsx'},
       \ }
 
+" Frontend syntax tweaks (fast, lazy-loaded plugins)
+let g:vim_jsx_pretty_colorful_config = 1
+let g:vim_markdown_folding_disabled = 1
+let g:vim_markdown_conceal = 0
+let g:vim_markdown_conceal_code_blocks = 0
+let g:vim_markdown_frontmatter = 1
+
 " --- 8. Pretty native autocomplete (no plugins) ---
 set complete=.,w,b,u,t
 set completeopt=menu,menuone,noinsert,noselect,popup
@@ -512,6 +531,62 @@ set wildmode=longest:full,full
 if exists('+wildoptions')
   set wildoptions=pum,tagfile
 endif
+set path+=**
+set wildignore+=*/node_modules/*,*/.git/*,*/dist/*,*/build/*,*/target/*,*/__pycache__/*,*.pyc,*/.venv/*,*/venv/*,*/.next/*
+
+" Fast project search (uses ripgrep when available)
+if executable('rg')
+  set grepprg=rg\ --vimgrep\ --smart-case\ --hidden
+  set grepformat=%f:%l:%c:%m,%f:%l:%m
+endif
+
+" Native project navigation (works without plugins; fzf.vim enhances when installed)
+nnoremap <leader>p :find<Space>
+nnoremap <leader>b :ls<CR>:b<Space>
+nnoremap <leader>g :silent grep!<Space>
+nnoremap <silent> <leader>co :copen<CR>
+nnoremap <silent> <leader>cc :cclose<CR>
+nnoremap <silent> ]q :cnext<CR>
+nnoremap <silent> [q :cprev<CR>
+" FZF (if installed via :PlugInstall)
+nnoremap <silent> <leader>ff :Files<CR>
+nnoremap <silent> <leader>fg :Rg<CR>
+nnoremap <silent> <leader>fb :Buffers<CR>
+nnoremap <silent> <leader>fh :History<CR>
+nnoremap <silent> <leader>G  :Git<CR>
+
+" --- File tree ---
+" NERDTree when installed; fallback to built-in netrw
+let g:NERDTreeShowHidden = 1
+let g:NERDTreeMinimalUI = 1
+let g:NERDTreeQuitOnOpen = 0
+let g:NERDTreeWinSize = 32
+let g:NERDTreeIgnore = ['^\.git$', '^node_modules$', '^dist$', '^build$', '^__pycache__$', '\.pyc$']
+let g:netrw_banner = 0
+let g:netrw_liststyle = 3
+let g:netrw_browse_split = 0
+let g:netrw_winsize = 25
+
+function! VimenhancedFileTree() abort
+  if exists(':NERDTreeToggle') == 2
+    NERDTreeToggle
+  else
+    Lexplore
+  endif
+endfunction
+
+function! VimenhancedFileTreeFind() abort
+  if exists(':NERDTreeFind') == 2
+    NERDTreeFind
+  else
+    execute 'Lexplore ' . expand('%:p:h')
+  endif
+endfunction
+
+command! FileTree call VimenhancedFileTree()
+command! FileTreeFind call VimenhancedFileTreeFind()
+nnoremap <silent> <leader>E :FileTree<CR>
+nnoremap <silent> <leader>F :FileTreeFind<CR>
 
 augroup FiletypeOmni
   autocmd!
@@ -770,7 +845,31 @@ augroup VimenhancedLsp
   autocmd VimEnter * if exists('*lsp#enable') | call lsp#enable() | call lsp#activate() | endif
 augroup END
 
-command! VimenhancedServers echo 'Extra servers: :LspInstallServer eclipse-jdt-ls | sumneko-lua-language-server | vim-language-server | tailwindcss-intellisense | bash-language-server'
+command! VimenhancedServers echo 'Extra servers: :LspInstallServer eclipse-jdt-ls | sumneko-lua-language-server | vim-language-server | bash-language-server | marksman | sql-language-server | powershell-languageserver | html-languageserver | css-languageserver'
+
+function! VimenhancedEnableWebLsp() abort
+  let g:lsp_settings_filetype_html = ['html-languageserver']
+  let g:lsp_settings_filetype_css = ['css-languageserver']
+  let g:lsp_settings_filetype_scss = ['css-languageserver']
+  let g:lsp_settings_filetype_sass = ['css-languageserver']
+  let g:lsp_settings_filetype_less = ['css-languageserver']
+  if exists('*lsp#activate')
+    call lsp#activate()
+  endif
+  echo 'Web LSP enabled for HTML/CSS/SCSS (install with :LspInstallServer html-languageserver / css-languageserver)'
+endfunction
+
+function! VimenhancedDisableWebLsp() abort
+  let g:lsp_settings_filetype_html = []
+  let g:lsp_settings_filetype_css = []
+  let g:lsp_settings_filetype_scss = []
+  let g:lsp_settings_filetype_sass = []
+  let g:lsp_settings_filetype_less = []
+  echo 'Web LSP disabled (fast omni/syntax mode)'
+endfunction
+
+command! EnableWebLsp call VimenhancedEnableWebLsp()
+command! DisableWebLsp call VimenhancedDisableWebLsp()
 
 " --- 11. ESLint + linters + fixers (ALE) ---
 " ALE handles ESLint diagnostics and <leader>f auto-fix; vim-lsp handles
@@ -788,8 +887,8 @@ let g:ale_linters = {
 let g:ale_fixers = {
       \ 'javascript': ['prettier', 'eslint'],
       \ 'javascriptreact': ['prettier', 'eslint'],
-      \ 'typescript': ['eslint'],
-      \ 'typescriptreact': ['eslint'],
+      \ 'typescript': ['prettier', 'eslint'],
+      \ 'typescriptreact': ['prettier', 'eslint'],
       \ 'html': ['prettier'],
       \ 'css': ['prettier'],
       \ 'scss': ['prettier'],
@@ -797,6 +896,11 @@ let g:ale_fixers = {
       \ 'json': ['prettier'],
       \ 'jsonc': ['prettier'],
       \ 'markdown': ['prettier'],
+      \ 'yaml': ['prettier'],
+      \ 'python': ['ruff', 'black'],
+      \ 'sql': ['sqlformat'],
+      \ 'sh': ['shfmt'],
+      \ 'bash': ['shfmt'],
       \ }
 let g:ale_fix_on_save = 0
 let g:ale_set_signs = 0
@@ -813,9 +917,26 @@ let g:ale_lint_delay = 250
 let g:ale_javascript_eslint_executable = get(g:, 'ale_javascript_eslint_executable', expand('~/.local/bin/eslint'))
 let g:ale_javascript_prettier_executable = get(g:, 'ale_javascript_prettier_executable', expand('~/.local/bin/prettier'))
 
-nnoremap <silent> <leader>f :ALEFix<CR>
+function! VimenhancedFormat() abort
+  " Prefer ALE fixers when configured for this filetype; fallback to LSP
+  let l:fixers = get(g:ale_fixers, &filetype, [])
+  if !empty(l:fixers)
+    ALEFix
+    return
+  endif
+  if exists(':LspDocumentFormatSync') == 2
+    LspDocumentFormatSync
+  elseif exists(':LspDocumentFormat') == 2
+    LspDocumentFormat
+  else
+    echo 'No formatter configured for ' . &filetype
+  endif
+endfunction
+
+nnoremap <silent> <leader>f :call VimenhancedFormat()<CR>
 nmap <silent> <leader>en <plug>(ale_next_wrap)
 nmap <silent> <leader>ep <plug>(ale_previous_wrap)
+command! Format call VimenhancedFormat()
 command! EslintFix ALEFix
 
 " --- 12. Integrated terminal (native splits + optional floating) ---
@@ -849,21 +970,25 @@ function! VimenhancedOpenTerminal(layout, ...) abort
     let l:flags .= ' ++shell'
   endif
   if a:layout ==# 'vertical'
-    vertical new
+    vertical botright new
   elseif a:layout ==# 'horizontal'
-    new
+    botright new
   endif
   if empty(l:cmd)
     execute 'terminal ' . l:flags
   else
     execute 'terminal ' . l:flags . ' ' . l:cmd
   endif
+  if a:layout ==# 'horizontal'
+    resize 15
+  endif
   silent! file terminal
   call VimenhancedTerminalSetup()
   silent! startinsert
 endfunction
 
-function! VimenhancedTermToggle() abort
+function! VimenhancedTermToggle(...) abort
+  let l:layout = get(a:000, 0, 'horizontal')
   if &buftype ==# 'terminal'
     close!
     return
@@ -879,12 +1004,17 @@ function! VimenhancedTermToggle() abort
     call win_gotoid(l:prev)
   endif
   if g:vimenhanced_term_buf > 0 && bufexists(g:vimenhanced_term_buf)
-    execute 'vertical sbuffer ' . g:vimenhanced_term_buf
+    if l:layout ==# 'vertical'
+      execute 'vertical sbuffer ' . g:vimenhanced_term_buf
+    else
+      execute 'botright sbuffer ' . g:vimenhanced_term_buf
+      resize 15
+    endif
     call VimenhancedTerminalSetup()
     silent! startinsert
     return
   endif
-  call VimenhancedOpenTerminal('vertical', '')
+  call VimenhancedOpenTerminal(l:layout, '')
 endfunction
 
 function! VimenhancedTermClose() abort
@@ -913,8 +1043,97 @@ command! -nargs=* -complete=file VsplitTerminal call VimenhancedOpenTerminal('ve
 command! -nargs=* -complete=file HTerm          call VimenhancedOpenTerminal('horizontal', <q-args>)
 command! -nargs=* -complete=file SplitTerminal  call VimenhancedOpenTerminal('horizontal', <q-args>)
 command! -nargs=* -complete=file Term           call VimenhancedOpenTerminal('current', <q-args>)
-command! TermToggle call VimenhancedTermToggle()
+command! -nargs=? TermToggle call VimenhancedTermToggle(<f-args>)
 command! TermClose  call VimenhancedTermClose()
+
+" --- Run current file/project in terminal split ---
+function! VimenhancedRun() abort
+  write
+  let l:file = expand('%:p')
+  let l:ft = &filetype
+  let l:cmd = ''
+  if l:ft ==# 'python'
+    let l:cmd = 'python3 ' . shellescape(l:file)
+  elseif l:ft ==# 'javascript' || l:ft ==# 'javascriptreact'
+    let l:cmd = 'node ' . shellescape(l:file)
+  elseif l:ft ==# 'typescript' || l:ft ==# 'typescriptreact'
+    if executable('tsx')
+      let l:cmd = 'tsx ' . shellescape(l:file)
+    else
+      let l:cmd = 'npx tsx ' . shellescape(l:file)
+    endif
+  elseif l:ft ==# 'sh' || l:ft ==# 'bash'
+    let l:cmd = 'bash ' . shellescape(l:file)
+  elseif l:ft ==# 'ps1'
+    let l:cmd = 'pwsh -File ' . shellescape(l:file)
+  elseif l:ft ==# 'lua'
+    let l:cmd = 'lua ' . shellescape(l:file)
+  elseif l:ft ==# 'sql'
+    if executable('psql') && !empty($DATABASE_URL)
+      let l:cmd = 'psql "$DATABASE_URL" -f ' . shellescape(l:file)
+    elseif executable('sqlite3')
+      let l:cmd = 'sqlite3 < ' . shellescape(l:file)
+    else
+      let l:cmd = 'cat ' . shellescape(l:file) . '; echo ""; echo "Set DATABASE_URL or install sqlite3/psql to run SQL"'
+    endif
+  elseif l:ft ==# 'java'
+    let l:cmd = 'javac ' . shellescape(l:file) . ' && java ' . shellescape(expand('%:t:r'))
+  elseif l:ft ==# 'markdown'
+    if executable('glow')
+      let l:cmd = 'glow ' . shellescape(l:file)
+    else
+      let l:cmd = 'cat ' . shellescape(l:file)
+    endif
+  else
+    echoerr 'No runner configured for filetype: ' . l:ft
+    return
+  endif
+  call VimenhancedOpenTerminal('horizontal', l:cmd)
+endfunction
+
+command! Run call VimenhancedRun()
+nnoremap <silent> <leader>R :Run<CR>
+
+nnoremap <silent> <leader>ss :SessionSave<CR>
+nnoremap <silent> <leader>sl :SessionLoad<CR>
+
+" --- Sessions (save/restore splits + layout per project) ---
+let s:session_dir = expand('~/.vim/sessions')
+if has('win32') || has('win64')
+  let s:session_dir = expand('~/vimfiles/sessions')
+endif
+
+function! VimenhancedSessionFile(...) abort
+  let l:name = a:0 > 0 && !empty(a:1) ? a:1 : fnamemodify(getcwd(), ':t')
+  let l:name = substitute(l:name, '[^A-Za-z0-9._-]', '_', 'g')
+  return s:session_dir . '/' . l:name . '.vim'
+endfunction
+
+function! VimenhancedSessionSave(...) abort
+  if !isdirectory(s:session_dir)
+    call mkdir(s:session_dir, 'p')
+  endif
+  let l:file = VimenhancedSessionFile(get(a:000, 0, ''))
+  execute 'silent! mksession! ' . fnameescape(l:file)
+  echo 'Session saved: ' . l:file
+endfunction
+
+function! VimenhancedSessionLoad(...) abort
+  let l:file = VimenhancedSessionFile(get(a:000, 0, ''))
+  if !filereadable(l:file)
+    echoerr 'No session: ' . l:file
+    return
+  endif
+  execute 'silent! source ' . fnameescape(l:file)
+  echo 'Session loaded: ' . l:file
+endfunction
+
+command! -nargs=? -complete=customlist,VimenhancedSessionComplete SessionSave call VimenhancedSessionSave(<q-args>)
+command! -nargs=? -complete=customlist,VimenhancedSessionComplete SessionLoad call VimenhancedSessionLoad(<q-args>)
+function! VimenhancedSessionComplete(arglead, cmdline, cursorpos) abort
+  let l:files = globpath(s:session_dir, '*.vim', 0, 1)
+  return filter(map(l:files, "fnamemodify(v:val, ':t:r')"), 'v:val =~? "^" . a:arglead')
+endfunction
 
 " Floating terminal (vim-floaterm, lazy-loaded on first use)
 let g:floaterm_wintype   = 'float'
@@ -938,7 +1157,8 @@ tnoremap <silent> <F9> <C-\><C-n>:FloatermPrev<CR>
 nnoremap <silent> <leader>vx :FloatermKill<CR>
 
 " Native terminal mappings (available without any plugin)
-nnoremap <silent> <leader>tt :TermToggle<CR>
+nnoremap <silent> <leader>tt :TermToggle horizontal<CR>
+nnoremap <silent> <leader>tv :TermToggle vertical<CR>
 nnoremap <silent> <leader>tc :TermClose<CR>
 nnoremap <silent> <leader>vt :VTerm<CR>
 nnoremap <silent> <leader>vs :VTerm<CR>
@@ -948,6 +1168,21 @@ tnoremap <silent> <Esc> <C-\><C-n>
 tnoremap <silent> <C-q> <C-\><C-n>:close!<CR>
 
 " --- 13. Split / vsplit by command ---
+" Fast split navigation (normal + terminal)
+nnoremap <silent> <C-h> <C-w>h
+nnoremap <silent> <C-j> <C-w>j
+nnoremap <silent> <C-k> <C-w>k
+nnoremap <silent> <C-l> <C-w>l
+tnoremap <silent> <C-h> <C-\><C-n><C-w>h
+tnoremap <silent> <C-j> <C-\><C-n><C-w>j
+tnoremap <silent> <C-k> <C-\><C-n><C-w>k
+tnoremap <silent> <C-l> <C-\><C-n><C-w>l
+" Resize splits
+nnoremap <silent> <M-h> <C-w>5<
+nnoremap <silent> <M-l> <C-w>5>
+nnoremap <silent> <M-k> <C-w>2+
+nnoremap <silent> <M-j> <C-w>2-
+
 " :Vsplit [file] / :Split [file]  split current buffer or open [file]
 " :VsplitNew / :SplitNew          split with a new empty buffer
 " Native :split / :vsplit also work (splitright/splitbelow are enabled).
@@ -994,9 +1229,3 @@ nnoremap <silent> <leader>s> <C-w>5>
 nnoremap <silent> <leader>s< <C-w>5<
 nnoremap <silent> <leader>s+ <C-w>5+
 nnoremap <silent> <leader>s- <C-w>5-
-
-" Move between splits with Ctrl+h/j/k/l
-nnoremap <silent> <C-h> <C-w>h
-nnoremap <silent> <C-j> <C-w>j
-nnoremap <silent> <C-k> <C-w>k
-nnoremap <silent> <C-l> <C-w>l

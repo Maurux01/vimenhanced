@@ -1,47 +1,56 @@
 # vimenhanced
 
-Pretty Vim config in **100% Vimscript (Vim 9+ / Neovim)**: Catppuccin by default, 13 dark themes, fast startup, LSP intellisense, ESLint/Prettier fixes, split/vsplit commands, integrated terminal, line numbers, and no `~` noise.
+**Catppuccin-first Vim setup for frontend + backend development.**  
+Fast, clean, 100% Vimscript (Vim 9+ / Neovim) — built to feel like a modern IDE without losing Vim speed.
+
+> Main theme: **Catppuccin Mocha** (`catppuccin_mocha`)  
+> Leader: **`Space`** · Splits + terminal + file tree + LSP + format + run
 
 Debian screenshot
 <img width="1875" height="973" alt="imagen" src="https://github.com/user-attachments/assets/de902e43-36de-408c-b14a-631bba744070" />
 
 Arch screenshot
 
-## Features
+## Why vimenhanced
 
-- **Fast & native feel**: `lazyredraw`, `ttyfast`, tuned `updatetime`/`synmaxcol`, delayed diagnostics, and lazy-loaded heavy plugins.
-- **Catppuccin by default** (Mocha) + 13 dark themes and switchable UI palettes.
-- **Fullstack editing**: JavaScript, TypeScript/TSX, HTML, CSS/SCSS, Java, Python, Lua, Markdown, Bash/sh, PowerShell, Vimscript (syntax + sensible indent + completion).
-- **Intellisense**: `vim-lsp` + `asyncomplete` + buffer/file/snippet completions (goto/hover/rename/diagnostics when a server is available).
-- **ESLint/Prettier**: ALE diagnostics/fixers (`<leader>f`).
-- **Split/vsplit by command & keymap**: `:Split` / `:Vsplit` (and empty variants) + keyboard shortcuts.
-- **Terminal**: native split terminal (`:VTerm`/`:HTerm`/`:TermToggle`) and floating terminal (`vim-floaterm`).
-- **Clean UI**: real line numbers on every line, no `~` on empty buffers, mode-aware statusline, Catppuccin-styled popup/search/diagnostics.
-- **Subtle motion**: smooth scroll (when supported), centered search/scroll jumps, cursorline/yank pulse.
+- **Front + back ready:** JS/TS/TSX, HTML/CSS/SCSS, Python, Java, Lua, Markdown, Bash, PowerShell, SQL.
+- **Catppuccin UI, consistent:** statusline, splits, popups, search, diagnostics and terminal follow the active Catppuccin palette.
+- **Real coding workflow:** file tree, split/vsplit navigation, terminal toggle, run current file, project grep/find, sessions.
+- **Smart completion:** LSP + async completion + buffer/file/snippets.
+- **Fast by default:** lazy-loaded plugins, tuned redraw/syntax limits, lightweight diagnostics.
 
 ## Quick install
-
-One-liner (downloads the repo config and installs plugins + LSP tools):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Maurux01/vimenhanced/main/install.sh | bash
 ```
 
-From a local clone:
+Local clone:
 
 ```bash
-./install.sh
+./install.sh                 # all (front + back)
+./install.sh --front         # JS/TS/HTML/CSS/Markdown
+./install.sh --back          # Python/Java/Lua/Bash/SQL/Markdown
 ./install.sh --only-config   # only copy .vimrc
-./install.sh --no-servers    # skip LSP/ESLint server install
+./install.sh --no-servers    # skip LSP/tooling install
 ```
 
-What it does:
+## Quick start (inside Vim)
 
-1. Detects distro (Debian/Ubuntu, Arch, Fedora, Alpine, macOS/Homebrew) and installs `vim git curl node/npm unzip` as needed.
-2. Installs `vim-plug`.
-3. Backs up `~/.vimrc` to `~/.vimrc.bak` (once) and copies `.vimrc`.
-4. Installs Vim plugins (`:PlugInstall --sync`, with a PTY fallback when piped).
-5. Installs dev tools into `~/.local` (no sudo npm global root): `typescript`, `typescript-language-server`, `vscode-langservers-extracted`, `pyright`, `eslint`, `prettier`, `vim-language-server`, plus `sumneko-lua-language-server` and `eclipse-jdt-ls` (Java needs a JRE).
+```text
+Space E      file tree          Space sv/sh    split / vsplit
+Space tt     terminal toggle    Ctrl-h/j/k/l   move between splits
+Space f      format/fix         Space R        run current file
+Space p      find file          Space g        grep project (rg)
+Space th     change theme       Space ss/sl    save/load session
+gd / K       go to def / hover  Space rn       rename symbol
+```
+
+The installer:
+1. Installs system deps (distro-aware: Debian/Arch/Fedora/Alpine/macOS).
+2. Installs `vim-plug` and plugins.
+3. Backs up `~/.vimrc` to `~/.vimrc.bak` (once) and installs the config.
+4. Installs dev tools into `~/.local` (npm + vim-lsp-settings servers).
 
 ## Uninstall
 
@@ -49,115 +58,126 @@ What it does:
 curl -fsSL https://raw.githubusercontent.com/Maurux01/vimenhanced/main/uninstall.sh | bash
 ```
 
-Options:
+Options: `--dry-run`, `--keep-plugins`, `--keep-servers`, `--keep-config`.
 
-```bash
-./uninstall.sh --dry-run
-./uninstall.sh --keep-plugins
-./uninstall.sh --keep-servers
-./uninstall.sh --keep-config
-```
+## Main theme: Catppuccin
 
-The uninstaller restores `~/.vimrc.bak` if present; otherwise it removes `~/.vimrc` only when it contains the vimenhanced marker.
+Catppuccin Mocha is the default and main theme. The UI palette is synced to Catppuccin for a coherent look.
 
-## Keymaps & commands
+| Action | Command / Key |
+|---|---|
+| Cycle themes | `Space th` / `:ThemeNext` |
+| Set Catppuccin | `:Theme catppuccin_mocha` / `:ThemeCatppuccinMocha` |
+| Catppuccin variants | `:Theme catppuccin_macchiato`, `:Theme catppuccin_frappe` |
+| List themes | `:ThemeHelp` |
+| Change UI accent palette | `Space cp` / `:PaletteNext` / `:Palette <name>` |
 
-Leader is Vim default (`\`) unless you changed it.
+Available dark themes: `catppuccin_mocha` (default), `catppuccin_macchiato`, `catppuccin_frappe`, `gruvbox`, `habamax`, `dracula`, `onedark`, `nord`, `gruvbox-material`, `everforest`, `sonokai`, `molokai`, `tokyonight`.
 
-### Split / Vsplit
+## Keymaps (Leader = Space)
+
+### Splits (window workflow)
 
 | Key / Command | Action |
-| --- | --- |
-| `<leader>sv` / `:Vsplit [file]` | Vertical split (current buffer or file) |
-| `<leader>sh` / `:Split [file]` | Horizontal split |
-| `<leader>vn` / `:VsplitNew` | New empty vertical split |
-| `<leader>hn` / `:SplitNew` | New empty horizontal split |
-| `<leader>sc` | Close window |
-| `<leader>so` | Only current window |
-| `<leader>sw` | Switch window (`<C-w>w`) |
-| `<leader>s=` / `s>` / `s<` / `s+` / `s-` | Equalize / resize splits |
+|---|---|
+| `Space sv` / `:Vsplit [file]` | Vertical split |
+| `Space sh` / `:Split [file]` | Horizontal split |
+| `Space vn` / `:VsplitNew` | New empty vertical split |
+| `Space hn` / `:SplitNew` | New empty horizontal split |
+| `Ctrl-h/j/k/l` | Move between splits (normal + terminal) |
+| `Alt-h/j/k/l` | Resize splits |
+| `Space sc` / `Space so` / `Space sw` | Close / only / switch window |
+| `Space s=` `s>` `s<` `s+` `s-` | Equalize / resize |
 
 ### Terminal
 
 | Key / Command | Action |
-| --- | --- |
-| `<leader>vt` or `<leader>vs` / `:VTerm [cmd]` | Terminal in vertical split |
-| `<leader>ht` or `<leader>ts` / `:HTerm [cmd]` | Terminal in horizontal split |
-| `:Term [cmd]` | Terminal in current window |
-| `<leader>tt` / `:TermToggle` | Toggle last terminal |
-| `<leader>tc` / `:TermClose` | Kill last terminal |
-| `<leader>T` | Toggle floating terminal (floaterm) |
-| `<F7>` / `<F8>` / `<F9>` | New / next / previous floating terminal |
-| `<leader>vx` | Kill floating terminal |
-| `<Esc>` (terminal mode) | Leave terminal mode to Normal |
-| `<C-q>` (terminal mode) | Close terminal window |
+|---|---|
+| `Space tt` / `:TermToggle` | Toggle bottom terminal (keeps job running) |
+| `Space tv` / `:TermToggle vertical` | Toggle vertical terminal |
+| `Space ht` / `:HTerm [cmd]` | Open horizontal terminal |
+| `Space vt` / `:VTerm [cmd]` | Open vertical terminal |
+| `Space tc` / `:TermClose` | Kill terminal |
+| `Space T` | Floating terminal (floaterm) |
+| `Esc` (terminal mode) | Exit to Normal mode |
+| `Ctrl-q` (terminal mode) | Close terminal window |
 
-### Themes & palettes
+### Code (LSP / format / lint)
 
 | Key / Command | Action |
-| --- | --- |
-| `<leader>th` / `:ThemeNext` | Cycle 13 dark themes |
-| `:Theme <name>` / `:ThemeHelp` | Set/list themes |
-| `<leader>cp` / `:PaletteNext` | Cycle UI accent palettes |
-| `:Palette <name>` / `:PaletteHelp` | Set/list palettes |
-
-Themes: `catppuccin_mocha` (default), `catppuccin_macchiato`, `catppuccin_frappe`, `gruvbox`, `habamax`, `dracula`, `onedark`, `nord`, `gruvbox-material`, `everforest`, `sonokai`, `molokai`, `tokyonight`.
-
-### Intellisense / LSP
-
-| Key / Command | Action |
-| --- | --- |
-| `Tab` / `S-Tab` | Next/prev completion item (or snippet jump) |
-| `Enter` | Accept completion |
+|---|---|
+| `Tab` / `S-Tab` / `Enter` | Completion navigate / accept |
 | `Ctrl-Space` | Force completion |
 | `gd` / `gr` / `K` | Definition / references / hover |
-| `gs` / `gS` | Document / workspace symbols |
-| `<leader>rn` / `<leader>ca` / `<leader>lf` | Rename / code action / format |
-| `[g` / `]g` | Previous / next diagnostic |
-| `:LspStatus` / `:LspInstallServer` | LSP status / install server |
+| `Space rn` / `Space ca` / `Space lf` | Rename / code action / format (LSP) |
+| `[g` / `]g` | Prev / next diagnostic |
+| `Space f` / `:Format` | Format/fix (ALE fixers, LSP fallback) |
+| `Space en` / `Space ep` | Next/prev ALE diagnostic |
+| `:LspStatus` / `:LspInstallServer` | Check/install LSP server |
+| `:EnableWebLsp` / `:DisableWebLsp` | Opt-in HTML/CSS LSP (default is fast omni mode) |
 
-### ESLint / formatting
-
-| Key / Command | Action |
-| --- | --- |
-| `<leader>f` / `:EslintFix` | Fix current file (ESLint/Prettier via ALE) |
-| `<leader>en` / `<leader>ep` | Next / previous ALE diagnostic |
-
-### Editing / UI
+### File tree / Search / Git
 
 | Key / Command | Action |
-| --- | --- |
-| `<leader><space>` | Clear search highlight + pulse |
-| `n` / `N` | Search next/prev and center |
-| `<C-d>/<C-u>/<C-f>/<C-b>` | Smooth-ish scroll + center (when supported) |
+|---|---|
+| `Space E` / `:FileTree` | Toggle file tree (NERDTree; fallback: built-in `Lexplore`) |
+| `Space F` / `:FileTreeFind` | Reveal current file in tree |
+| `Space R` / `:Run` | Run current file in terminal split |
+| `Space p` | Find file (`:find`, native) |
+| `Space b` | Buffer list/select |
+| `Space g` | Project grep (`rg` when available) |
+| `Space ff/fg/fb/fh` | FZF files/grep/buffers/history (optional, after `:PlugInstall`) |
+| `Space G` | Git status (fugitive, optional) |
+| `Space co/cc` / `]q/[q` | Quickfix open/close/next/prev |
 
-Auto-close: type `" ' ( [ {` and the pair closes automatically (`{<CR>` expands to a block).
+### Sessions
+
+| Key / Command | Action |
+|---|---|
+| `Space ss` / `:SessionSave [name]` | Save window/layout session |
+| `Space sl` / `:SessionLoad [name]` | Load session |
 
 ## Language support
 
-- **JS/TS/JSX/TSX**: syntax + `typescript-language-server` + ESLint/Prettier.
-- **HTML/CSS/SCSS**: syntax + Emmet + omni completion (fast, no heavy LSP by default).
-- **Python**: syntax + `pyright-langserver`.
-- **Java**: syntax + `eclipse-jdt-ls` (requires JRE; installer tries to install it).
-- **Lua**: `sumneko-lua-language-server`.
-- **Markdown**: syntax (`vim-markdown`) + `marksman` LSP (when installed).
-- **Bash/sh**: `bash-language-server` + `shellcheck` lint (when installed).
-- **PowerShell**: syntax (`vim-ps1`); LSP via `:LspInstallServer powershell-languageserver` if you use PowerShell.
-- **SQL**: `sql-language-server` (autocomplete/formatting basics when installed).
-- **Vimscript**: `vim-language-server`.
+| Stack | Support |
+|---|---|
+| JS / TS / React (TSX/JSX) | `typescript-language-server`, ESLint/Prettier, jsx-pretty, snippets |
+| HTML / CSS / SCSS | Syntax + Emmet + omni (fast). Optional LSP via `:EnableWebLsp` |
+| Python | `pyright` + format hooks (`ruff`/`black` if installed) |
+| Java | `eclipse-jdt-ls` (JRE required) |
+| Lua | `sumneko-lua-language-server` |
+| Markdown | `vim-markdown` + `marksman` LSP |
+| Bash/sh | `bash-language-server` + `shellcheck` |
+| PowerShell | `vim-ps1` syntax (+ LSP installable) |
+| SQL | `sql-language-server` |
+| Vimscript | `vim-language-server` |
 
-## Troubleshooting
+## Smoke test
 
-- `:PlugInstall` fails: check internet/GitHub and `git`.
-- No colors: terminal may lack truecolor; try `:ThemeHabamax` (built-in) or a truecolor terminal.
-- JS/TS intellisense missing: ensure `~/.local/bin` is in `PATH`, then run `:LspStatus` (open a `.js` file to trigger lazy-load).
-- ESLint not running: install project deps (`npm i -D eslint`) or rely on the global `~/.local/bin/eslint` installed by the script.
-- Java LSP missing: install a JRE/JDK and run `:LspInstallServer eclipse-jdt-ls`.
+```bash
+bash scripts/smoke.sh
+```
 
 ## Files
 
 | File | Purpose |
-| --- | --- |
+|---|---|
 | `.vimrc` | Main config (Vimscript) |
-| `install.sh` | Installer (supports `curl | bash`) |
-| `uninstall.sh` | Safe uninstaller (`--dry-run` supported) |
+| `install.sh` | Installer (`curl | bash`, `--front/--back/--all`) |
+| `uninstall.sh` | Safe uninstaller (`--dry-run`) |
+| `scripts/smoke.sh` | Sanity checks |
+
+## Troubleshooting
+
+- **No true colors:** use a truecolor terminal or `:ThemeHabamax`.
+- **Plugins missing:** run `:PlugInstall`.
+- **LSP not starting:** open a supported file, then `:LspStatus`. Ensure `~/.local/bin` is in `PATH`.
+- **ESLint not found:** run `npm i -D eslint` in your project (or use global install from installer).
+- **Java LSP:** install JRE/JDK and run `:LspInstallServer eclipse-jdt-ls`.
+- **Slow on huge files:** built-in limits (`synmaxcol`, `redrawtime`) keep Vim responsive.
+
+## Notes
+
+- Designed to stay fast and predictable.
+- Default theme is intentionally **Catppuccin Mocha**.
+- For project-specific behavior, use local `.editorconfig` / project tooling; vimenhanced stays generic.
