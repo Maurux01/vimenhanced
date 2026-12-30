@@ -230,13 +230,15 @@ if has('win32') || has('win64')
 endif
 
 function! VimenhancedLoadThemeState() abort
-  let l:state = {'theme': '', 'palette': ''}
+  let l:state = {'theme': '', 'palette': '', 'transparent': ''}
   if filereadable(s:theme_file)
     for l:line in readfile(s:theme_file)
       if l:line =~# '^theme='
         let l:state.theme = substitute(l:line, '^theme=', '', '')
       elseif l:line =~# '^palette='
         let l:state.palette = substitute(l:line, '^palette=', '', '')
+      elseif l:line =~# '^transparent='
+        let l:state.transparent = substitute(l:line, '^transparent=', '', '')
       endif
     endfor
   endif
@@ -248,7 +250,7 @@ function! VimenhancedSaveThemeState() abort
     if !isdirectory(s:theme_dir)
       call mkdir(s:theme_dir, 'p')
     endif
-    call writefile(['theme=' . g:vimenhanced_theme, 'palette=' . g:vimenhanced_palette], s:theme_file)
+    call writefile(['theme=' . g:vimenhanced_theme, 'palette=' . g:vimenhanced_palette, 'transparent=' . (get(g:, 'vimenhanced_transparent', 0) ? '1' : '0')], s:theme_file)
   catch
     " Read-only home or restricted permissions: keep going without saving
   endtry
@@ -267,6 +269,7 @@ let g:vimenhanced_palette = get(g:, 'vimenhanced_palette', s:saved_state.palette
 if empty(g:vimenhanced_palette)
   let g:vimenhanced_palette = g:vimenhanced_theme
 endif
+let g:vimenhanced_transparent = get(g:, 'vimenhanced_transparent', s:saved_state.transparent ==# '1' ? 1 : 0)
 
 " Resolve active palette: theme base + optional independent accent override.
 function! VimenhancedPalette() abort
@@ -334,7 +337,40 @@ function! VimenhancedHighlights() abort
     execute 'highlight NormalFloat guifg=' . l:p.fg . ' guibg=' . l:p.crust
     execute 'highlight FloatBorder guifg=' . l:p.border . ' guibg=' . l:p.crust
   endif
+  call VimenhancedApplyTransparency()
 endfunction
+
+function! VimenhancedApplyTransparency() abort
+  if !get(g:, 'vimenhanced_transparent', 0)
+    return
+  endif
+  " Keep syntax/colors but remove backgrounds so terminal transparency shows through
+  for l:grp in ['Normal', 'NormalNC', 'NormalFloat', 'SignColumn', 'LineNr', 'Folded', 'NonText', 'EndOfBuffer', 'MsgArea', 'VertSplit', 'WinSeparator', 'StatusLine', 'StatusLineNC', 'StatusLineTerm', 'StatusLineTermNC']
+    silent! execute 'highlight ' . l:grp . ' ctermbg=NONE guibg=NONE'
+  endfor
+  " Keep cursorline readable (subtle) but transparent
+  silent! highlight CursorLine ctermbg=NONE guibg=NONE
+  silent! highlight CursorLineNr ctermbg=NONE guibg=NONE
+endfunction
+
+function! VimenhancedToggleTransparency() abort
+  let g:vimenhanced_transparent = get(g:, 'vimenhanced_transparent', 0) ? 0 : 1
+  call VimenhancedHighlights()
+  call VimenhancedSaveThemeState()
+  echo 'transparent: ' . (g:vimenhanced_transparent ? 'on' : 'off')
+endfunction
+
+function! VimenhancedSetTransparency(on) abort
+  let g:vimenhanced_transparent = a:on ? 1 : 0
+  call VimenhancedHighlights()
+  call VimenhancedSaveThemeState()
+  echo 'transparent: ' . (g:vimenhanced_transparent ? 'on' : 'off')
+endfunction
+
+command! TransparentToggle call VimenhancedToggleTransparency()
+command! TransparentOn  call VimenhancedSetTransparency(1)
+command! TransparentOff call VimenhancedSetTransparency(0)
+nnoremap <silent> <leader>ut :TransparentToggle<CR>
 
 augroup VimenhancedHighlights
   autocmd!

@@ -44,8 +44,8 @@ Space tt     terminal toggle    Space sv/sh    split / vsplit
 Ctrl-h/j/k/l move splits        Alt-h/j/k/l    resize splits
 Space f      format/fix         Space R        run current file
 Space p      find file          Space g        grep project (rg)
-Space th     change theme       Space ss/sl    save/load session
-gd / K       go to def / hover  Space rn       rename symbol
+Space th     change theme       Space ut       transparent bg
+gd / K       go to def / hover  Space ss/sl    save/load session
 ```
 
 The installer:
@@ -117,6 +117,7 @@ Available dark themes: `catppuccin_mocha` (default), `catppuccin_macchiato`, `ca
 | `Space en` / `Space ep` | Next/prev ALE diagnostic |
 | `:LspStatus` / `:LspInstallServer` | Check/install LSP server |
 | `:EnableWebLsp` / `:DisableWebLsp` | Opt-in HTML/CSS LSP (default is fast omni mode) |
+| `Space ut` / `:TransparentToggle` | Toggle transparent background (for transparent terminals) |
 
 ### File tree / Search / Git
 
