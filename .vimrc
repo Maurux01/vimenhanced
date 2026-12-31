@@ -27,11 +27,33 @@ filetype plugin indent on
 set encoding=utf-8
 set backspace=indent,eol,start
 set hidden
-set history=200
+set history=1000
+set undofile
+set undolevels=10000
 set updatetime=250
 set timeoutlen=350
 set ttimeout
 set ttimeoutlen=30
+set ignorecase
+set smartcase
+set incsearch
+set hlsearch
+" Yank/copy to system clipboard (i3/X11/Wayland)
+if has('unnamedplus')
+  set clipboard=unnamedplus
+else
+  set clipboard=unnamed
+endif
+
+" Persistent undo
+let s:undo_dir = expand('~/.vim/undodir')
+if has('win32') || has('win64')
+  let s:undo_dir = expand('~/vimfiles/undodir')
+endif
+if !isdirectory(s:undo_dir)
+  silent! call mkdir(s:undo_dir, 'p')
+endif
+let &undodir = s:undo_dir . '//'
 " New splits open to the right / below (intuitive for code + terminal)
 set splitright
 set splitbelow
@@ -56,6 +78,9 @@ set norelativenumber
 set numberwidth=4
 set ruler
 set showcmd
+set scrolloff=5
+set sidescrolloff=5
+set mouse=a
 
 " --- 2. Hide ~ on empty lines (and draw clean split separators) ---
 set fillchars=eob:\ ,vert:│
@@ -129,6 +154,10 @@ if filereadable(s:plug_vim)
     Plug 'ghifarit53/tokyonight-vim'
     " Auto-close "" '' {} [] () (pure Vimscript, lightweight)
     Plug 'jiangmiao/auto-pairs'
+    " Editing essentials (pure Vimscript)
+    Plug 'tpope/vim-surround'
+    Plug 'tpope/vim-commentary'
+    Plug 'tpope/vim-repeat'
     " Fullstack syntax + color highlighting, loaded only for dev filetypes
     Plug 'pangloss/vim-javascript', { 'for': ['javascript', 'javascriptreact', 'typescript', 'typescriptreact'] }
     Plug 'HerringtonDarkholme/yats.vim', { 'for': ['typescript', 'typescriptreact'] }
@@ -156,6 +185,7 @@ if filereadable(s:plug_vim)
     Plug 'voldikss/vim-floaterm', { 'on': ['FloatermNew', 'FloatermToggle', 'FloatermShow', 'FloatermHide', 'FloatermKill', 'FloatermSend'] }
     " Git + fuzzy finder (optional, lazy)
     Plug 'tpope/vim-fugitive', { 'on': ['Git', 'G', 'Gstatus', 'Gblame', 'Gdiffsplit', 'Gvdiffsplit', 'Glog'] }
+    Plug 'mhinz/vim-signify'
     Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
     Plug 'junegunn/fzf.vim', { 'on': ['Files', 'GFiles', 'Buffers', 'Rg', 'Lines', 'History'] }
     " File tree (lazy)
@@ -627,20 +657,50 @@ endif
 
 " Native project navigation (works without plugins; fzf.vim enhances when installed)
 nnoremap <leader>p :find<Space>
+function! VimenhancedBufDelete() abort
+  let l:buf = bufnr('%')
+  if bufnr('#') > 0 && buflisted(bufnr('#')) && bufnr('#') != l:buf
+    buffer #
+  else
+    bprevious
+  endif
+  if bufnr('%') == l:buf
+    enew
+  endif
+  if bufexists(l:buf) && buflisted(l:buf)
+    execute 'silent! bdelete ' . l:buf
+  endif
+endfunction
+
 nnoremap <leader>bb :ls<CR>:b<Space>
 nnoremap <leader>bs :ls<CR>:sb<Space>
 nnoremap <leader>bv :ls<CR>:vert sb<Space>
+nnoremap <silent> <leader>bd :call VimenhancedBufDelete()<CR>
+nnoremap <silent> ]b :bnext<CR>
+nnoremap <silent> [b :bprevious<CR>
 nnoremap <leader>g :silent grep!<Space>
 nnoremap <silent> <leader>co :copen<CR>
 nnoremap <silent> <leader>cc :cclose<CR>
 nnoremap <silent> ]q :cnext<CR>
 nnoremap <silent> [q :cprev<CR>
+nnoremap <silent> <leader>lo :lopen<CR>
+nnoremap <silent> <leader>lc :lclose<CR>
+nnoremap <silent> ]l :lnext<CR>
+nnoremap <silent> [l :lprev<CR>
 " FZF (if installed via :PlugInstall)
 nnoremap <silent> <leader>ff :Files<CR>
 nnoremap <silent> <leader>fg :Rg<CR>
 nnoremap <silent> <leader>fb :Buffers<CR>
 nnoremap <silent> <leader>fh :History<CR>
 nnoremap <silent> <leader>G  :Git<CR>
+nnoremap <silent> <leader>gw :silent grep! "\b<C-r><C-w>\b"<CR>:copen<CR>
+
+" Git signs (vim-signify)
+let g:signify_sign_add               = '+'
+let g:signify_sign_delete            = '_'
+let g:signify_sign_delete_first_line = '‾'
+let g:signify_sign_change            = '~'
+let g:signify_priority               = 9
 
 " --- File tree ---
 " NERDTree when installed; fallback to built-in netrw
@@ -756,6 +816,14 @@ augroup ClosePreview
   autocmd!
   autocmd CompleteDone * if !pumvisible() | pclose | endif
 augroup END
+
+" Highlight yanked text (Neovim)
+if has('nvim')
+  augroup VimenhancedYankHighlight
+    autocmd!
+    autocmd TextYankPost * silent! lua pcall(vim.hl.on_yank, {higroup='IncSearch', timeout=120})
+  augroup END
+endif
 
 " --- 9. Auto-close "" '' {} [] () ---
 " Main engine: auto-pairs plugin (pure Vimscript).
