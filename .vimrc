@@ -440,6 +440,7 @@ command! TransparentToggle call VimenhancedToggleTransparency()
 command! TransparentOn  call VimenhancedSetTransparency(1)
 command! TransparentOff call VimenhancedSetTransparency(0)
 nnoremap <silent> <leader>ut :TransparentToggle<CR>
+nnoremap <silent> <leader>us :setlocal spell!<CR>:echo 'spell: ' . (&spell ? 'on' : 'off')<CR>
 
 augroup VimenhancedHighlights
   autocmd!
@@ -613,6 +614,17 @@ set incsearch
 augroup FiletypeIndent
   autocmd!
   autocmd FileType python,javascript,typescript,javascriptreact,typescriptreact,jsx,tsx,go,rust,c,cpp,java,lua,sh,bash,vim,html,htmldjango,css,scss,sass,less,vue,svelte,json,jsonc,yaml,toml,dockerfile setlocal shiftwidth=2 tabstop=2 expandtab
+augroup END
+
+augroup VimenhancedProse
+  autocmd!
+  autocmd BufNewFile,BufRead *.txt,*.text setfiletype text
+  autocmd FileType markdown,markdown.mdx,text,gitcommit setlocal wrap linebreak nolist
+  autocmd FileType markdown,markdown.mdx,text,gitcommit setlocal spelllang=es,en
+  autocmd FileType markdown,markdown.mdx,text,gitcommit setlocal spell
+  autocmd FileType markdown,markdown.mdx,text setlocal textwidth=0 colorcolumn=
+  autocmd FileType markdown,markdown.mdx,text setlocal comments=fb:*,fb:-,fb:+,n:>
+  autocmd FileType markdown,markdown.mdx,text setlocal formatoptions+=tcron
 augroup END
 
 " Fullstack conveniences: Emmet for HTML/CSS/JSX (<C-y>, expands snippets)
