@@ -583,11 +583,12 @@ function! VimenhancedStatusLine() abort
   else
     let l:mode_hl = '%#ModeNormal#'
   endif
+  let l:icon = ''
   let l:fname = expand('%:t') !=# '' ? expand('%:t') : '[No Name]'
   let l:modified = &modified ? '  ●' : ''
   let l:readonly = &readonly ? '  🔒' : ''
   let l:ft = &filetype !=# '' ? &filetype : '—'
-  return l:mode_hl . '  ' . l:label . '  ' . '%*'
+  return l:mode_hl . '  ' . l:icon . ' ' . l:label . '  ' . '%*'
         \ . '  ' . l:fname . l:modified . l:readonly . '  '
         \ . '%=' . '  ' . l:ft . '  │  '
         \ . line('.') . ':' . col('.') . '  │  ' . line('$') . 'L  '
