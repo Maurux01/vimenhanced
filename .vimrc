@@ -97,6 +97,9 @@ endif
 set background=dark
 set cursorline
 set laststatus=2
+if has('nvim-0.8')
+  set cmdheight=0
+endif
 set noshowmode
 set signcolumn=yes
 set shortmess+=Ic
