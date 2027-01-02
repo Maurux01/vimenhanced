@@ -871,7 +871,7 @@ nnoremap <silent> N Nzzzv
 " Animated cursorline pulse on mode change (uses timers, Vim 8+/Neovim)
 let s:pulse_timer = -1
 function! VimenhancedPulse() abort
-  if !has('timers') || &buftype ==# 'nofile'
+  if !has('timers') || &buftype ==# 'nofile' || get(g:, 'vimenhanced_transparent', 0)
     return
   endif
   if s:pulse_timer != -1
