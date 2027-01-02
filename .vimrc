@@ -417,8 +417,8 @@ function! VimenhancedApplyTransparency() abort
   for l:grp in ['Normal', 'NormalNC', 'SignColumn', 'LineNr', 'FoldColumn', 'Folded', 'NonText', 'EndOfBuffer', 'MsgArea', 'VertSplit', 'WinSeparator', 'StatusLine', 'StatusLineNC', 'StatusLineTerm', 'StatusLineTermNC', 'Terminal', 'TabLine', 'TabLineFill', 'TabLineSel', 'WinBar', 'WinBarNC']
     silent! execute 'highlight ' . l:grp . ' ctermbg=NONE guibg=NONE'
   endfor
-  " Keep cursorline readable but subtle on transparent backgrounds
-  silent! highlight CursorLine cterm=underline gui=underline ctermbg=NONE guibg=NONE
+  " Keep cursorline transparent
+  silent! highlight CursorLine cterm=NONE gui=NONE ctermbg=NONE guibg=NONE
   silent! highlight CursorLineNr ctermbg=NONE guibg=NONE
   " Keep separators visible
   silent! highlight VertSplit cterm=NONE gui=NONE ctermbg=NONE guibg=NONE
