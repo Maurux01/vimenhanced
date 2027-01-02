@@ -97,7 +97,7 @@ endif
 set background=dark
 set cursorline
 set laststatus=2
-set showmode
+set noshowmode
 set signcolumn=yes
 set shortmess+=Ic
 set belloff=all
