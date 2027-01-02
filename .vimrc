@@ -414,12 +414,15 @@ function! VimenhancedApplyTransparency() abort
     return
   endif
   " Keep syntax/colors but remove backgrounds so terminal transparency shows through
-  for l:grp in ['Normal', 'NormalNC', 'NormalFloat', 'SignColumn', 'LineNr', 'Folded', 'NonText', 'EndOfBuffer', 'MsgArea', 'VertSplit', 'WinSeparator', 'StatusLine', 'StatusLineNC', 'StatusLineTerm', 'StatusLineTermNC', 'Terminal']
+  for l:grp in ['Normal', 'NormalNC', 'SignColumn', 'LineNr', 'FoldColumn', 'Folded', 'NonText', 'EndOfBuffer', 'MsgArea', 'VertSplit', 'WinSeparator', 'StatusLine', 'StatusLineNC', 'StatusLineTerm', 'StatusLineTermNC', 'Terminal', 'TabLine', 'TabLineFill', 'TabLineSel', 'WinBar', 'WinBarNC']
     silent! execute 'highlight ' . l:grp . ' ctermbg=NONE guibg=NONE'
   endfor
-  " Keep cursorline readable (subtle) but transparent
-  silent! highlight CursorLine ctermbg=NONE guibg=NONE
+  " Keep cursorline readable but subtle on transparent backgrounds
+  silent! highlight CursorLine cterm=underline gui=underline ctermbg=NONE guibg=NONE
   silent! highlight CursorLineNr ctermbg=NONE guibg=NONE
+  " Keep separators visible
+  silent! highlight VertSplit cterm=NONE gui=NONE ctermbg=NONE guibg=NONE
+  silent! highlight WinSeparator cterm=NONE gui=NONE ctermbg=NONE guibg=NONE
 endfunction
 
 function! VimenhancedToggleTransparency() abort
