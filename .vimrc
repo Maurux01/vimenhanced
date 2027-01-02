@@ -583,7 +583,7 @@ function! VimenhancedStatusLine() abort
   else
     let l:mode_hl = '%#ModeNormal#'
   endif
-  let l:icon = 'VIM'
+  let l:icon = ''
   let l:fname = expand('%:t') !=# '' ? expand('%:t') : '[No Name]'
   let l:modified = &modified ? '  ●' : ''
   let l:readonly = &readonly ? '  🔒' : ''
