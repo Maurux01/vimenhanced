@@ -625,7 +625,6 @@ augroup VimenhancedProse
   autocmd BufNewFile,BufRead *.txt,*.text setfiletype text
   autocmd FileType markdown,markdown.mdx,text,gitcommit setlocal wrap linebreak nolist
   autocmd FileType markdown,markdown.mdx,text,gitcommit setlocal spelllang=es,en
-  autocmd FileType markdown,markdown.mdx,text,gitcommit setlocal spell
   autocmd FileType markdown,markdown.mdx,text setlocal textwidth=0 colorcolumn=
   autocmd FileType markdown,markdown.mdx,text setlocal comments=fb:*,fb:-,fb:+,n:>
   autocmd FileType markdown,markdown.mdx,text setlocal formatoptions+=tcron
